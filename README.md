@@ -12,8 +12,8 @@ bun run dev --port 5179
 bun run docs:dev --port 5173
 ```
 
-- 演示：<http://127.0.0.1:5179/>，对应设计稿，支持 24 / 10,000 / 100,000 行。
-- 文档：<http://127.0.0.1:5173/>，包含指南、配置、API 与交互示例。
+- 演示：[<http://127.0.0.1:5179/>](https://myzhoulang.github.io/edit-table/)，对应设计稿，支持 24 / 10,000 / 100,000 行。
+- 文档：[<http://127.0.0.1:5173/>](https://myzhoulang.github.io/edit-table/api/instance)，包含指南、配置、API 与交互示例。
 
 ## 校验与构建
 
