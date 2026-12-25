@@ -72,11 +72,17 @@ export function createSummary<TRow extends object>(
     menu.setAttribute('role', 'dialog');
     menu.setAttribute('aria-label', '统计设置');
     menu.append(el('strong', 'et-summary-menu-title', '展示统计项'));
-    function checkbox(label: string, checked: boolean, change: (value: boolean) => void): void {
+    function checkbox(
+      label: string,
+      checked: boolean,
+      key: string,
+      change: (value: boolean) => void,
+    ): void {
       const line = el('label', 'et-menu-checkbox'),
         input = el('input');
       input.type = 'checkbox';
       input.checked = checked;
+      input.dataset.summaryOption = key;
       input.addEventListener('change', () => {
         change(input.checked);
         renderValues();
@@ -84,11 +90,11 @@ export function createSummary<TRow extends object>(
       line.append(input, document.createTextNode(label));
       menu?.append(line);
     }
-    checkbox('记录数', rowCount, (value) => {
+    checkbox('记录数', rowCount, '$rowCount', (value) => {
       rowCount = value;
     });
     for (const item of config?.items ?? [])
-      checkbox(item.label, selected.has(item.key), (value) => {
+      checkbox(item.label, selected.has(item.key), item.key, (value) => {
         if (value) selected.add(item.key);
         else selected.delete(item.key);
       });
@@ -142,11 +148,21 @@ export function createSummary<TRow extends object>(
     },
     { signal: abort.signal },
   );
+  function sameDisplay(
+    a: SummaryConfig<TRow>['display'],
+    b: SummaryConfig<TRow>['display'],
+  ): boolean {
+    if (a === b) return true;
+    if (a === false || b === false) return false;
+    return (
+      a?.rowCount === b?.rowCount && a?.configurable === b?.configurable && same(a?.items, b?.items)
+    );
+  }
   return {
     refresh() {
       const next = model.getConfig().summary;
       if (!initialized || next !== config) {
-        const displayChanged = !initialized || !same(config?.display, next?.display);
+        const displayChanged = !initialized || !sameDisplay(config?.display, next?.display);
         const itemsChanged =
           !initialized ||
           !same(
@@ -164,6 +180,17 @@ export function createSummary<TRow extends object>(
               : (display?.items ?? config?.items.map((item) => item.key) ?? []),
           );
           closeSettings();
+        } else if (menu) {
+          const activeKey =
+            document.activeElement instanceof HTMLInputElement
+              ? document.activeElement.dataset.summaryOption
+              : undefined;
+          closeSettings();
+          openSettings();
+          if (activeKey)
+            Array.from(menu?.querySelectorAll<HTMLInputElement>('input[data-summary-option]') ?? [])
+              .find((input) => input.dataset.summaryOption === activeKey)
+              ?.focus({ preventScroll: true });
         }
       }
       footer.hidden = config?.display === false;

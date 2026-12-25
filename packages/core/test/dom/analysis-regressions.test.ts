@@ -415,4 +415,78 @@ describe('分析报告的 DOM 回归', () => {
     document.dispatchEvent(makePointer('pointerup', 100, 300));
     expect(release).toHaveBeenCalledWith(7);
   });
+
+  it('scale(2) 且下方空间不足时下拉面板向上展开（按剩余空间直接比较）', () => {
+    const config: TableConfig<Row> = {
+      columns: [
+        {
+          field: 's',
+          title: '选择',
+          editable: true,
+          editor: 'select',
+          options: [{ label: '一', value: '1' }],
+        },
+      ],
+    };
+    const origInnerHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 600 });
+    cleanup.push(() => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: origInnerHeight });
+    });
+    const { model, renderer } = setup(config, [{ id: '1', s: '1' }]);
+    const table = createTable(document.createElement('div'), {
+      config,
+      dataSource: [{ id: '1', s: '1' }],
+      rowKey: 'id',
+    });
+    cleanup.push(() => table.destroy());
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement): DOMRect {
+        if (this.getAttribute('aria-hidden') === 'true' && this.style.position === 'fixed') {
+          return new DOMRect(0, 0, 200, 200);
+        }
+        if (this === renderer.body) {
+          return new DOMRect(0, 0, 400, 600);
+        }
+        return new DOMRect(0, 380, 160, 78);
+      });
+    vi.spyOn(renderer, 'rect').mockReturnValue({ left: 0, top: 380, width: 160, height: 78 });
+    const editors = createEditors(renderer, model, () => table);
+    cleanup.push(() => editors.destroy());
+    editors.start({ row: 0, col: 0 });
+    const dropdown = renderer.popup.querySelector<HTMLElement>('.et-editor-dropdown')!;
+    expect(dropdown.classList.contains('et-dropdown-above')).toBe(true);
+    rectSpy.mockRestore();
+  });
+
+  it('汇总 display 属性顺序变化保留勾选偏好，仅更新 label 时同步已打开菜单', () => {
+    const table = createTable(host, {
+      rowKey: 'id',
+      dataSource: [{ id: '1', v: 2 }],
+      config: {
+        columns: [{ field: 'v', title: '值' }],
+        summary: {
+          display: { rowCount: true, items: ['sum'] },
+          items: [{ key: 'sum', label: '旧标签', compute: ({ rows }) => rows.length }],
+        },
+      },
+    });
+    cleanup.push(() => table.destroy());
+    host.querySelector<HTMLButtonElement>('button[aria-label="统计设置"]')!.click();
+    const rowCountBox = host.querySelector<HTMLInputElement>(
+      '.et-summary-menu input[data-summary-option="$rowCount"]',
+    )!;
+    rowCountBox.click();
+    expect(host.querySelector('[data-summary-key="$rowCount"]')).toBeNull();
+    table.updateConfig({
+      columns: [{ field: 'v', title: '值' }],
+      summary: {
+        display: { items: ['sum'], rowCount: true },
+        items: [{ key: 'sum', label: '新标签', compute: ({ rows }) => rows.length }],
+      },
+    });
+    expect(host.querySelector('[data-summary-key="$rowCount"]')).toBeNull();
+    expect(host.querySelector('.et-summary-menu')?.textContent).toContain('新标签');
+  });
 });

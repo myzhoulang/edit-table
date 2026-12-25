@@ -228,7 +228,10 @@ export function project<TRow extends object>(
   );
   const changedInputGroups = new Set(
     values
-      .filter((value) => !same(previousInputs.get(derivedKey(value)), value.value))
+      .filter((value) => {
+        const key = derivedKey(value);
+        return !previousInputs.has(key) || !same(previousInputs.get(key), value.value);
+      })
       .map((value) => value.groupKey),
   );
   for (const value of previous?.values ?? [])
@@ -335,7 +338,12 @@ export function project<TRow extends object>(
                   exact = false;
                   break;
                 }
-                const nextAcc = acc + nextNum - oldNum;
+                const delta = nextNum - oldNum;
+                if (!Number.isSafeInteger(delta)) {
+                  exact = false;
+                  break;
+                }
+                const nextAcc = acc + delta;
                 if (!Number.isSafeInteger(nextAcc)) {
                   exact = false;
                   break;

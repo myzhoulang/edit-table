@@ -601,7 +601,17 @@ export function createController<TRow extends object = Row>(
           [...normalized, ...actualChanges].map((item) => [targetKey(item.target), item.target]),
         );
         // 新编辑使旧异步校验过期时，仍在当前快照上检查那些尚未完成的单元格。
-        for (const [key, target] of previousPending) if (target) targets.set(key, target);
+        for (const [key, target] of previousPending) {
+          if (!target) continue;
+          if (
+            target.kind === 'record'
+              ? state.indices.has(target.rowKey)
+              : state.results.some(
+                  (row) => row.ruleKey === target.ruleKey && row.groupKey === target.groupKey,
+                )
+          )
+            targets.set(key, target);
+        }
         const changedRows = new Set(
           actualChanges.flatMap((item) =>
             item.target.kind === 'record' ? [item.target.rowKey] : [],

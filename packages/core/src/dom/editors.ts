@@ -179,7 +179,7 @@ export function createEditors<TRow extends object>(
     session.input.style.height = `${Math.max(0, height / scaleY - (session.expanded ? 46 : 4))}px`;
     const remainingBelow = (window.innerHeight - top - height - 12) / scaleY,
       remainingAbove = (top - 12) / scaleY,
-      above = remainingBelow < 170 && top / scaleY > 200;
+      above = remainingBelow < 170 && remainingAbove > remainingBelow;
     session.dropdown.style.maxHeight = `${Math.max(150, Math.min(330, above ? remainingAbove : remainingBelow))}px`;
     session.dropdown.style.left = `${Math.min(-2, (window.innerWidth - left) / scaleX - 284)}px`;
     session.dropdown.classList.toggle('et-dropdown-above', above);

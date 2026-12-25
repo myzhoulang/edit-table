@@ -559,6 +559,120 @@ describe('数组输入和事件契约回归', () => {
     expect(table.visible).toBe(true);
     expect(table.values.v).toBe(7);
   });
+
+  it('增量 sum 在 MAX_SAFE_INTEGER 边界编辑无关字段时保持精确（先算 delta）', async () => {
+    const next = config();
+    next.columns.push({ field: 'note', title: '备注', editable: true });
+    next.groups = [{ key: 'g', fields: ['g'] }];
+    next.derivedRows = [
+      {
+        id: 'sub',
+        level: 'g',
+        labelColumn: 'g',
+        label: '小计',
+        cells: { v: { type: 'aggregate', agg: 'sum' } },
+      },
+    ];
+    const m = createController<Row>({
+      config: next,
+      rowKey: 'id',
+      dataSource: [
+        { id: 'a', g: 'A', v: Number.MAX_SAFE_INTEGER - 2, note: '' },
+        { id: 'b', g: 'A', v: 2, note: '' },
+      ],
+    });
+    await m.write([{ target: target('b', 'note'), value: '改备注' }], 'edit');
+    expect(m.api.getDerivedRows()[0]!.values.v).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it('带默认值的派生输入从缺省变为显式 undefined 时重新计算依赖单元格', () => {
+    const next = config();
+    next.derivedRows = [
+      {
+        id: 'tableSub',
+        level: 'table',
+        labelColumn: 'g',
+        label: '总计',
+        cells: {
+          g: { type: 'input', field: 'offer', default: 5, editor: 'number' },
+          v: { type: 'compute', fn: (ctx) => Number(ctx.inputs.offer ?? 0) },
+        },
+      },
+    ];
+    const m = createController<Row>({
+      config: next,
+      rowKey: 'id',
+      dataSource: [{ id: '1', g: 'A', v: 1 }],
+    });
+    expect(m.api.getDerivedRows()[0]!.values.v).toBe(5);
+    m.api.setDerivedValues([
+      { ruleKey: 'tableSub', groupKey: 'table', field: 'offer', value: undefined },
+    ]);
+    expect(m.api.getDerivedRows()[0]!.values.v).toBe(0);
+  });
+
+  it('待校验的派生目标所在分组被删除后不残留幽灵校验错误', async () => {
+    let release!: () => void;
+    const next = config();
+    next.groups = [{ key: 'g', fields: ['g'] }];
+    next.columns[1]!.rules = [
+      {
+        asyncValidator: (): Promise<void> =>
+          new Promise<void>((resolve) => {
+            release = resolve;
+          }),
+      },
+    ];
+    next.derivedRows = [
+      {
+        id: 'sub',
+        level: 'g',
+        labelColumn: 'g',
+        label: '小计',
+        cells: {
+          v: {
+            type: 'input',
+            field: 'adj',
+            default: '',
+            rules: [{ required: true, message: '必填' }],
+          },
+        },
+      },
+    ];
+    const m = createController<Row>({
+      config: next,
+      rowKey: 'id',
+      dataSource: [
+        { id: '1', g: 'A', v: 'x' },
+        { id: '2', g: 'B', v: 'y' },
+      ],
+    });
+    const subA = m.getState().results.find((r) => r.groupKey === '["g",null,{"g":"A"}]')!;
+    const firstWrite = m.write(
+      [
+        {
+          target: {
+            kind: 'derived',
+            ruleKey: 'sub',
+            groupKey: subA.groupKey,
+            field: 'adj',
+          },
+          value: 'ok',
+        },
+      ],
+      'edit',
+    );
+    await firstWrite;
+    await m.handleCommand('deleteRows', { rowKeys: ['1'] });
+    const secondWrite = m.write([{ target: target('2', 'v'), value: 'z' }], 'edit');
+    release();
+    await secondWrite;
+    expect(
+      m
+        .getErrors()
+        .some((err) => err.target?.kind === 'derived' && err.target.groupKey === subA.groupKey),
+    ).toBe(false);
+  });
 });
 
 describe('分组复用与去重范围回归', () => {

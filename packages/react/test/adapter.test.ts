@@ -216,4 +216,100 @@ describe('React 薄适配', () => {
     expect(host.textContent).toContain('新版本标题');
     expect(ref.current!.getCommandState('undo').enabled).toBe(false);
   });
+  it('替换 renderers 时向未重渲行传入最新整表 rows（不滞留旧快照）', async () => {
+    const ref = createRef<TableInstance<TestRow>>();
+    const seen = new Map<string, string>();
+    await render(
+      {
+        config,
+        dataSource: [
+          { id: '1', name: 'A' },
+          { id: '2', name: 'B' },
+        ],
+        options: { rowKey: 'id' },
+        renderers: {
+          name: (value, row, rows) => {
+            seen.set(row.id, `${String(value)}|b=${rows.find((r) => r.id === '2')?.name ?? ''}`);
+            return createElement('span', { 'data-row': row.id }, String(value));
+          },
+        },
+      },
+      ref,
+    );
+    await act(async () => {
+      ref.current!.updateFields([{ rowKey: '2', fields: { name: 'B2' } }]);
+    });
+    await render(
+      {
+        config,
+        dataSource: [
+          { id: '1', name: 'A' },
+          { id: '2', name: 'B' },
+        ],
+        options: { rowKey: 'id' },
+        renderers: {
+          name: (value, row, rows) => {
+            const b = rows.find((r) => r.id === '2')?.name ?? '';
+            seen.set(row.id, `${String(value)}|b=${b}`);
+            return createElement('span', { 'data-row': row.id }, `${String(value)}:${b}`);
+          },
+        },
+      },
+      ref,
+    );
+    expect(seen.get('1')).toBe('A|b=B2');
+    expect(host.querySelector('[data-row="1"]')?.textContent).toBe('A:B2');
+  });
+  it('configVersion 未变时修改 rendererKeys 不提前应用待生效 config', async () => {
+    const ref = createRef<TableInstance<TestRow>>();
+    await render(
+      {
+        config: { columns: [{ field: 'name', title: '旧标题', editable: true }] },
+        configVersion: 1,
+        dataSource: [{ id: '1', name: 'A' }],
+        options: { rowKey: 'id' },
+      },
+      ref,
+    );
+    await render(
+      {
+        config: { columns: [{ field: 'name', title: '待生效标题', editable: true }] },
+        configVersion: 1,
+        dataSource: [{ id: '1', name: 'A' }],
+        options: { rowKey: 'id' },
+        renderers: { name: (v) => createElement('em', null, String(v)) },
+      },
+      ref,
+    );
+    expect(host.textContent).toContain('旧标题');
+    expect(host.textContent).not.toContain('待生效标题');
+    expect(host.querySelector('em')?.textContent).toBe('A');
+  });
+  it('移除 renderer 同时传入非法 config 时保留原有效 renderer', async () => {
+    const ref = createRef<TableInstance<TestRow>>();
+    const onConfigError = vi.fn();
+    await render(
+      {
+        config,
+        dataSource: [{ id: '1', name: '保留内容' }],
+        options: { rowKey: 'id' },
+        onConfigError,
+        renderers: { name: (v) => createElement('strong', { 'data-keep': true }, String(v)) },
+      },
+      ref,
+    );
+    expect(host.querySelector('[data-keep]')?.textContent).toBe('保留内容');
+    await render(
+      {
+        config: { columns: [config.columns[0]!, config.columns[0]!] },
+        dataSource: [{ id: '1', name: '保留内容' }],
+        options: { rowKey: 'id' },
+        onConfigError,
+        renderers: {},
+      },
+      ref,
+    );
+    expect(onConfigError).toHaveBeenCalledOnce();
+    expect(host.querySelector('[data-keep]')?.textContent).toBe('保留内容');
+  });
 });

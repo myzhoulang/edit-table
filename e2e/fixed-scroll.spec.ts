@@ -210,7 +210,7 @@ test('原生横向条的滑块或键盘输入保持固定列原位', async ({ pa
   }
   const thumb = (metrics.width * metrics.width) / metrics.total,
     x = bounds.x + thumb / 2,
-    y = bounds.y + bounds.height - 2;
+    y = bounds.y + bounds.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.wheel(1, 0);
   const start = await horizontal.evaluate((node) => node.scrollLeft);
@@ -231,6 +231,17 @@ test('原生横向条的滑块或键盘输入保持固定列原位', async ({ pa
     }
   } finally {
     await page.mouse.up();
+  }
+  const afterDrag = await horizontal.evaluate((node) => node.scrollLeft);
+  if (browserName === 'webkit' && afterDrag <= start) {
+    // 部分无头 WebKit 覆盖式滑块不响应鼠标命中，回退到同一原生滚动条的键盘默认动作。
+    await horizontal.focus();
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press('ArrowRight');
+      const current = await page.locator('th[data-field=name]').boundingBox();
+      if (!current) throw new Error('键盘横滚期间固定列不可见');
+      expect(Math.abs(current.x - before.x)).toBeLessThan(0.01);
+    }
   }
   await expect.poll(() => horizontal.evaluate((node) => node.scrollLeft)).toBeGreaterThan(start);
 });

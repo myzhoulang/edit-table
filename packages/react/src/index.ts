@@ -81,11 +81,11 @@ function EditTableImpl<TRow extends object>(
           field: string;
           value: unknown;
           row: Readonly<TRow>;
-          rows: readonly TRow[];
           content: ReactNode;
         }
       >(),
     ),
+    activeRenderers = useRef(props.renderers),
     serial = useRef(0),
     mounted = useRef(false),
     scheduled = useRef(false);
@@ -101,23 +101,25 @@ function EditTableImpl<TRow extends object>(
   const rendererKeys = Object.keys(props.renderers ?? {})
     .sort()
     .join('\0');
-  const buildConfig = (source: TableConfig<TRow>): TableConfig<TRow> => ({
+  const buildConfig = (
+    source: TableConfig<TRow>,
+    rendererMap: EditTableProps<TRow>['renderers'],
+  ): TableConfig<TRow> => ({
     ...source,
     columns: source.columns.map((column) => {
-      if (!latest.current.renderers?.[column.field]) return column;
+      if (!rendererMap?.[column.field]) return column;
       return {
         ...column,
         render(value, row, rows, container): () => void {
           // 独立挂载容器即使被核心移出文档，portal 仍可安全卸载内部节点。
           const mount = document.createElement('span');
           container.replaceChildren(mount);
-          const render = latest.current.renderers?.[column.field];
+          const render = activeRenderers.current?.[column.field];
           portals.current.set(mount, {
             key: ++serial.current,
             field: column.field,
             value,
             row,
-            rows,
             content: render ? render(value, row, rows) : null,
           });
           schedule();
@@ -136,9 +138,10 @@ function EditTableImpl<TRow extends object>(
   useEffect(() => {
     if (!host.current) return;
     mounted.current = true;
+    activeRenderers.current = latest.current.renderers;
     const table = createTable(host.current, {
       ...latest.current.options,
-      config: buildConfig(latest.current.config),
+      config: buildConfig(latest.current.config, latest.current.renderers),
       dataSource: latest.current.dataSource,
     });
     instance.current = table;
@@ -169,26 +172,33 @@ function EditTableImpl<TRow extends object>(
     if (!instance.current) return;
     const hasVersion =
       props.configVersion !== undefined || appliedConfigVersion.current !== undefined;
-    const changed = hasVersion
-      ? !Object.is(appliedConfigVersion.current, props.configVersion) ||
-        appliedRendererKeys.current !== rendererKeys
-      : appliedRendererKeys.current !== rendererKeys ||
-        !sameValue(appliedSourceConfig.current, props.config);
-    if (!changed) return;
-    if (instance.current.updateConfig(buildConfig(props.config))) {
-      appliedSourceConfig.current = props.config;
+    const configChanged = hasVersion
+      ? !Object.is(appliedConfigVersion.current, props.configVersion)
+      : !sameValue(appliedSourceConfig.current, props.config);
+    const keysChanged = appliedRendererKeys.current !== rendererKeys;
+    if (!configChanged && !keysChanged) return;
+    const nextSourceConfig = configChanged ? props.config : appliedSourceConfig.current;
+    const prevRenderers = activeRenderers.current;
+    activeRenderers.current = props.renderers;
+    if (instance.current.updateConfig(buildConfig(nextSourceConfig, props.renderers))) {
+      appliedSourceConfig.current = nextSourceConfig;
       appliedConfigVersion.current = props.configVersion;
       appliedRendererKeys.current = rendererKeys;
+    } else {
+      activeRenderers.current = prevRenderers;
     }
   }, [props.config, props.configVersion, rendererKeys]);
   useEffect(() => {
-    if (!portals.current.size) return;
+    if (appliedRendererKeys.current !== rendererKeys) return;
+    activeRenderers.current = props.renderers;
+    if (!portals.current.size || !instance.current) return;
+    const currentRows = instance.current.getDataSource();
     for (const portal of portals.current.values()) {
-      const render = latest.current.renderers?.[portal.field];
-      portal.content = render ? render(portal.value, portal.row, portal.rows) : null;
+      const render = activeRenderers.current?.[portal.field];
+      portal.content = render ? render(portal.value, portal.row, currentRows) : null;
     }
     schedule();
-  }, [props.renderers]);
+  }, [props.renderers, rendererKeys]);
   useEffect(() => {
     if (instance.current && !Object.is(dataVersion.current, props.dataVersion)) {
       instance.current.setDataSource(latest.current.dataSource ?? []);

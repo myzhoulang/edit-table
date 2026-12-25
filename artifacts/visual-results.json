@@ -1,7 +1,7 @@
 {
   "config": {
     "argv": [
-      "/Users/zhoulangzhoulang/.bun/bin/bun",
+      "/Users/zhoulangzhoulang/.local/share/fnm/node-versions/v24.15.0/installation/bin/node",
       "/Users/zhoulangzhoulang/development/edit-table/node_modules/.bin/playwright",
       "test",
       "-c",
@@ -122,12 +122,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 647,
+                  "duration": 950,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-04T13:38:23.730Z",
+                  "startTime": "2026-12-25T14:59:04.527Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -138,11 +138,11 @@
           "id": "8324bb52c49185e48ff4-109508a43a460072199a",
           "file": "visual.spec.ts",
           "line": 5,
-          "column": 2
+          "column": 3
         },
         {
           "title": "设计结构视觉基线 dark",
-          "ok": false,
+          "ok": true,
           "tags": [],
           "tests": [
             {
@@ -155,80 +155,35 @@
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
-                  "status": "failed",
-                  "duration": 816,
-                  "error": {
-                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.edit-table')\n  5037 pixels (ratio 0.01 of all image pixels) are different.\n\n  Snapshot: dark.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(dark.png)\" locator('.edit-table') with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for locator('.edit-table')\u001b[22m\n\u001b[2m    - locator resolved to <div role=\"group\" data-theme=\"dark\" class=\"edit-table\" aria-label=\"可编辑表格组件\" data-striped=\"false\" data-density=\"normal\" data-auto-height=\"false\" data-scroll-left=\"false\" data-scroll-right=\"true\" data-row-selection-top=\"false\">…</div>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 5037 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for locator('.edit-table')\u001b[22m\n\u001b[2m    - locator resolved to <div role=\"group\" data-theme=\"dark\" class=\"edit-table\" aria-label=\"可编辑表格组件\" data-striped=\"false\" data-density=\"normal\" data-auto-height=\"false\" data-scroll-left=\"false\" data-scroll-right=\"true\" data-row-selection-top=\"false\">…</div>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 5037 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n",
-                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.edit-table')\n  5037 pixels (ratio 0.01 of all image pixels) are different.\n\n  Snapshot: dark.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(dark.png)\" locator('.edit-table') with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for locator('.edit-table')\u001b[22m\n\u001b[2m    - locator resolved to <div role=\"group\" data-theme=\"dark\" class=\"edit-table\" aria-label=\"可编辑表格组件\" data-striped=\"false\" data-density=\"normal\" data-auto-height=\"false\" data-scroll-left=\"false\" data-scroll-right=\"true\" data-row-selection-top=\"false\">…</div>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 5037 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for locator('.edit-table')\u001b[22m\n\u001b[2m    - locator resolved to <div role=\"group\" data-theme=\"dark\" class=\"edit-table\" aria-label=\"可编辑表格组件\" data-striped=\"false\" data-density=\"normal\" data-auto-height=\"false\" data-scroll-left=\"false\" data-scroll-right=\"true\" data-row-selection-top=\"false\">…</div>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 5037 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\n    at /Users/zhoulangzhoulang/development/edit-table/e2e/visual.spec.ts:15:46",
-                    "location": {
-                      "file": "/Users/zhoulangzhoulang/development/edit-table/e2e/visual.spec.ts",
-                      "column": 46,
-                      "line": 15
-                    },
-                    "snippet": "  13 |     await page.locator('tr[data-view-index=\"1\"] .et-row-number').click();\n  14 |     await page.mouse.move(0, 0);\n> 15 |     await expect(page.locator('.edit-table')).toHaveScreenshot(`${theme}.png`, {\n     |                                              ^\n  16 |       animations: 'disabled',\n  17 |       caret: 'hide',\n  18 |       maxDiffPixelRatio: 0.005,"
-                  },
-                  "errors": [
-                    {
-                      "location": {
-                        "file": "/Users/zhoulangzhoulang/development/edit-table/e2e/visual.spec.ts",
-                        "column": 46,
-                        "line": 15
-                      },
-                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveScreenshot\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.edit-table')\n  5037 pixels (ratio 0.01 of all image pixels) are different.\n\n  Snapshot: dark.png\n\nCall log:\n\u001b[2m  - Expect \"toHaveScreenshot(dark.png)\" locator('.edit-table') with timeout 5000ms\u001b[22m\n\u001b[2m    - verifying given screenshot expectation\u001b[22m\n\u001b[2m  - waiting for locator('.edit-table')\u001b[22m\n\u001b[2m    - locator resolved to <div role=\"group\" data-theme=\"dark\" class=\"edit-table\" aria-label=\"可编辑表格组件\" data-striped=\"false\" data-density=\"normal\" data-auto-height=\"false\" data-scroll-left=\"false\" data-scroll-right=\"true\" data-row-selection-top=\"false\">…</div>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - 5037 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\u001b[2m  - waiting 100ms before taking screenshot\u001b[22m\n\u001b[2m  - waiting for locator('.edit-table')\u001b[22m\n\u001b[2m    - locator resolved to <div role=\"group\" data-theme=\"dark\" class=\"edit-table\" aria-label=\"可编辑表格组件\" data-striped=\"false\" data-density=\"normal\" data-auto-height=\"false\" data-scroll-left=\"false\" data-scroll-right=\"true\" data-row-selection-top=\"false\">…</div>\u001b[22m\n\u001b[2m  - taking element screenshot\u001b[22m\n\u001b[2m    - disabled all CSS animations\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n\u001b[2m  - attempting scroll into view action\u001b[22m\n\u001b[2m    - waiting for element to be stable\u001b[22m\n\u001b[2m  - captured a stable screenshot\u001b[22m\n\u001b[2m  - 5037 pixels (ratio 0.01 of all image pixels) are different.\u001b[22m\n\n\n  13 |     await page.locator('tr[data-view-index=\"1\"] .et-row-number').click();\n  14 |     await page.mouse.move(0, 0);\n> 15 |     await expect(page.locator('.edit-table')).toHaveScreenshot(`${theme}.png`, {\n     |                                              ^\n  16 |       animations: 'disabled',\n  17 |       caret: 'hide',\n  18 |       maxDiffPixelRatio: 0.005,\n    at /Users/zhoulangzhoulang/development/edit-table/e2e/visual.spec.ts:15:46"
-                    }
-                  ],
+                  "status": "passed",
+                  "duration": 650,
+                  "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-04T13:38:24.638Z",
+                  "startTime": "2026-12-25T14:59:05.848Z",
                   "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "dark-expected.png",
-                      "contentType": "image/png",
-                      "path": "/Users/zhoulangzhoulang/development/edit-table/e2e/visual.spec.ts-snapshots/dark-darwin.png"
-                    },
-                    {
-                      "name": "dark-actual.png",
-                      "contentType": "image/png",
-                      "path": "/Users/zhoulangzhoulang/development/edit-table/test-results/visual/visual-设计结构视觉基线-dark/dark-actual.png"
-                    },
-                    {
-                      "name": "dark-diff.png",
-                      "contentType": "image/png",
-                      "path": "/Users/zhoulangzhoulang/development/edit-table/test-results/visual/visual-设计结构视觉基线-dark/dark-diff.png"
-                    },
-                    {
-                      "name": "error-context",
-                      "contentType": "text/markdown",
-                      "path": "/Users/zhoulangzhoulang/development/edit-table/test-results/visual/visual-设计结构视觉基线-dark/error-context.md"
-                    }
-                  ],
-                  "errorLocation": {
-                    "file": "/Users/zhoulangzhoulang/development/edit-table/e2e/visual.spec.ts",
-                    "column": 46,
-                    "line": 15
-                  }
+                  "attachments": []
                 }
               ],
-              "status": "unexpected"
+              "status": "expected"
             }
           ],
           "id": "8324bb52c49185e48ff4-774727318ffe7c85a30c",
           "file": "visual.spec.ts",
           "line": 5,
-          "column": 2
+          "column": 3
         }
       ]
     }
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-04T13:38:23.108Z",
-    "duration": 2379.705,
-    "expected": 1,
+    "startTime": "2026-12-25T14:59:03.796Z",
+    "duration": 2774.271,
+    "expected": 2,
     "skipped": 0,
-    "unexpected": 1,
+    "unexpected": 0,
     "flaky": 0
   }
 }
