@@ -1,4 +1,12 @@
-import type { CellRef, CellTarget, EditorName, Option, Scalar, TableInstance } from '../types';
+import type {
+  CellRef,
+  CellTarget,
+  DateShortcut,
+  EditorName,
+  Option,
+  Scalar,
+  TableInstance,
+} from '../types';
 import type { ModelController } from '../model/model';
 import type { Renderer } from './renderer';
 import { errorOf } from '../utils/immutable';
@@ -13,11 +21,13 @@ type Session = {
   kind: EditorName;
   mode: 'entry' | 'edit';
   box: HTMLDivElement;
-  input: HTMLInputElement;
+  input: HTMLInputElement | HTMLTextAreaElement;
+  expanded: boolean;
   error: HTMLDivElement;
   dropdown: HTMLDivElement;
   epoch: number;
   value: unknown;
+  clearDraft: boolean;
   composing: boolean;
   committing: boolean;
   request: number;
@@ -31,7 +41,7 @@ type Session = {
   promise?: Promise<boolean>;
 };
 export interface Editors {
-  start: (cell: CellRef, initial?: string) => void;
+  start: (cell: CellRef, initial?: string, clearOptions?: boolean) => void;
   save: () => Promise<boolean>;
   cancel: () => void;
   active: () => boolean;
@@ -47,6 +57,28 @@ function choices(options: Option[]): Choice[] {
       : { label: String(option ?? ''), value: option, disabled: false },
   );
 }
+const defaultDateShortcuts: DateShortcut[] = [
+  { label: '今天', getDate: (today) => today },
+  {
+    label: '明天',
+    getDate: (today) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1),
+  },
+  {
+    label: '一周后',
+    getDate: (today) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7),
+  },
+  { label: '月底', getDate: (today) => new Date(today.getFullYear(), today.getMonth() + 1, 0) },
+];
+function isDateShortcut(value: unknown): value is DateShortcut {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'label' in value &&
+    typeof value.label === 'string' &&
+    'getDate' in value &&
+    typeof value.getDate === 'function'
+  );
+}
 
 export function createEditors<TRow extends object>(
   renderer: Renderer<TRow>,
@@ -54,25 +86,102 @@ export function createEditors<TRow extends object>(
   table: () => TableInstance<TRow>,
 ): Editors {
   let current: Session | null = null,
-    dead = false;
+    dead = false,
+    scrolling = false;
+  const abort = new AbortController();
+  renderer.root.addEventListener(
+    'pointerdown',
+    (event) => {
+      scrolling =
+        (event.target instanceof HTMLElement &&
+          Boolean(event.target.closest('.et-horizontal-scroll'))) ||
+        (event.target === renderer.body && !renderer.hit(event.clientX, event.clientY));
+    },
+    { capture: true, signal: abort.signal },
+  );
+  for (const event of ['pointerup', 'pointercancel'])
+    document.addEventListener(
+      event,
+      () => {
+        const wasScrolling = scrolling;
+        scrolling = false;
+        if (wasScrolling && current && !current.committing && !dead) {
+          const session = current;
+          session.input.focus({ preventScroll: true });
+          queueMicrotask(() => {
+            if (
+              current === session &&
+              !session.committing &&
+              !dead &&
+              !session.box.contains(document.activeElement)
+            )
+              session.input.focus({ preventScroll: true });
+          });
+        }
+      },
+      { signal: abort.signal },
+    );
   function position(session: Session): void {
     const rect = renderer.rect(session.cell),
-      height = Math.min(40, rect.height),
-      width = session.kind === 'number' ? rect.width : Math.max(80, rect.width);
-    const left = Math.max(4, Math.min(window.innerWidth - width - 4, rect.left));
-    const { scaleX, scaleY } = renderer.placePopup(
-      session.box,
-      left,
-      Math.max(4, Math.min(window.innerHeight - height - 4, rect.top + (rect.height - height) / 2)),
+      body = renderer.body.getBoundingClientRect(),
+      bodyScaleX = (renderer.body.offsetWidth && body.width / renderer.body.offsetWidth) || 1,
+      bodyScaleY = (renderer.body.offsetHeight && body.height / renderer.body.offsetHeight) || 1,
+      view = renderer.view(),
+      span = view.spanOf(session.cell),
+      textInCell = session.kind === 'text' && !session.expanded,
+      merged = Boolean(span && (span.end > span.start || span.colSpan > 1)),
+      contained = session.expanded || (textInCell && merged) || !renderer.visible(session.cell);
+    session.box.classList.toggle('et-merged-editor', textInCell && merged);
+    if (textInCell)
+      session.input.style.textAlign = merged
+        ? 'center'
+        : (view.columns[session.cell.col]?.align ?? 'left');
+    // 展开面板和离开视口的编辑格限制在表格内，避免遮住宿主侧栏，也不因虚拟滚动提交草稿。
+    const limits = {
+      left: contained ? Math.max(4, body.left - 1) : 4,
+      right: contained ? Math.min(window.innerWidth - 4, body.right) : window.innerWidth - 4,
+      top: contained ? Math.max(4, body.top - 1) : 4,
+      bottom: contained ? Math.min(window.innerHeight - 4, body.bottom) : window.innerHeight - 4,
+    };
+    // 整张表离开浏览器视口时仍保留可操作的编辑面板。
+    if (limits.right <= limits.left) {
+      limits.left = 4;
+      limits.right = window.innerWidth - 4;
+    }
+    if (limits.bottom <= limits.top) {
+      limits.top = 4;
+      limits.bottom = window.innerHeight - 4;
+    }
+    const height = session.expanded
+        ? Math.min(220 * bodyScaleY, limits.bottom - limits.top)
+        : textInCell
+          ? Math.min(rect.height, limits.bottom - limits.top)
+          : Math.min(40 * bodyScaleY, rect.height),
+      width = session.expanded
+        ? Math.min(
+            Math.max(360 * bodyScaleX, rect.width),
+            480 * bodyScaleX,
+            limits.right - limits.left,
+          )
+        : Math.min(
+            session.kind === 'number' ? rect.width : Math.max(80 * bodyScaleX, rect.width),
+            limits.right - limits.left,
+          );
+    const left = Math.max(limits.left, Math.min(limits.right - width, rect.left));
+    const top = Math.max(
+      limits.top,
+      Math.min(limits.bottom - height, rect.top + (rect.height - height) / 2),
     );
+    const { scaleX, scaleY } = renderer.placePopup(session.box, left, top);
     session.box.style.width = `${width / scaleX}px`;
     // 所有编辑器的高度均包含上下边框，错误提示独立浮动，不撑高外框。
     session.box.style.height = `${height / scaleY}px`;
-    session.input.style.height = `${Math.max(0, height / scaleY - 4)}px`;
-    const remaining = window.innerHeight - rect.top - height - 12;
-    session.dropdown.style.maxHeight = `${Math.max(150, Math.min(330, remaining > 170 ? remaining : rect.top - 12))}px`;
-    session.dropdown.style.left = `${Math.min(-2, (window.innerWidth - 284 - left) / scaleX)}px`;
-    const above = remaining < 170 && rect.top > 200;
+    session.input.style.height = `${Math.max(0, height / scaleY - (session.expanded ? 46 : 4))}px`;
+    const remainingBelow = (window.innerHeight - top - height - 12) / scaleY,
+      remainingAbove = (top - 12) / scaleY,
+      above = remainingBelow < 170 && top / scaleY > 200;
+    session.dropdown.style.maxHeight = `${Math.max(150, Math.min(330, above ? remainingAbove : remainingBelow))}px`;
+    session.dropdown.style.left = `${Math.min(-2, (window.innerWidth - left) / scaleX - 284)}px`;
     session.dropdown.classList.toggle('et-dropdown-above', above);
     session.dropdown.style.marginTop =
       !above && !session.error.hidden ? `${session.error.offsetHeight + 5}px` : '';
@@ -101,12 +210,18 @@ export function createEditors<TRow extends object>(
           model
             .getConfig()
             .columns.find((c) => c.field === renderer.view().columns[session.cell.col]?.field);
-        const value = normalizeValue(
+        const draft =
           session.kind === 'select' || session.kind === 'cascader'
             ? session.value
-            : session.input.value,
-          { valueType: column?.valueType, editor: session.kind, editorProps: session.props },
-        );
+            : session.input.value;
+        const value =
+          session.target.kind === 'derived'
+            ? draft
+            : normalizeValue(draft, {
+                valueType: column?.valueType,
+                editor: session.kind,
+                editorProps: session.props,
+              });
         if (session.target.kind === 'record' && column?.updateValueBefore) {
           const recordKey = session.target.rowKey;
           const row = model.getState().entries.find((e) => e.key === recordKey)?.row;
@@ -157,6 +272,7 @@ export function createEditors<TRow extends object>(
   }
   function selectOption(session: Session, option: Choice): void {
     if (option.disabled || current !== session) return;
+    session.clearDraft = false;
     if (session.multiple) {
       const selected: unknown[] = Array.isArray(session.value) ? [...session.value] : [];
       const found = selected.findIndex((v) => Object.is(v, option.value));
@@ -236,7 +352,9 @@ export function createEditors<TRow extends object>(
             : option.label.toLocaleLowerCase().includes(search.toLocaleLowerCase())),
       );
       session.choices = filtered;
-      session.highlighted = filtered.findIndex((option) => Object.is(option.value, session.value));
+      session.highlighted = session.clearDraft
+        ? -1
+        : filtered.findIndex((option) => Object.is(option.value, session.value));
       if (session.kind === 'cascader') {
         session.roots = all;
         renderCascader(session, all, []);
@@ -263,7 +381,7 @@ export function createEditors<TRow extends object>(
   function renderCascader(session: Session, items: Choice[], path: Choice[]): void {
     session.choices = items;
     session.path = path;
-    session.highlighted = items.findIndex((item) => !item.disabled);
+    session.highlighted = session.clearDraft ? -1 : items.findIndex((item) => !item.disabled);
     session.dropdown.replaceChildren();
     if (path.length) {
       const back = el('button', 'et-cascader-back', `‹ ${path.map((p) => p.label).join(' / ')}`);
@@ -287,6 +405,7 @@ export function createEditors<TRow extends object>(
       node.setAttribute('aria-selected', 'false');
       node.classList.toggle('et-option-active', index === session.highlighted);
       node.addEventListener('click', () => {
+        session.clearDraft = false;
         if (item.children?.length) renderCascader(session, choices(item.children), [...path, item]);
         else {
           session.value = [...path, item].map((p) => p.value);
@@ -341,8 +460,39 @@ export function createEditors<TRow extends object>(
       grid.append(btn);
     }
     session.dropdown.append(grid);
+    const configured = session.props.shortcuts;
+    const shortcuts =
+      configured === false
+        ? []
+        : Array.isArray(configured)
+          ? configured.filter(isDateShortcut)
+          : defaultDateShortcuts;
+    if (shortcuts.length) {
+      const actions = el('div', 'et-date-shortcuts');
+      actions.setAttribute('role', 'group');
+      actions.setAttribute('aria-label', '快捷日期');
+      for (const shortcut of shortcuts) {
+        const item = button(shortcut.label, shortcut.label, () => {
+          try {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const selected = shortcut.getDate(today);
+            if (!(selected instanceof Date) || !Number.isFinite(selected.getTime()))
+              throw new Error(`快捷日期“${shortcut.label}”未返回有效日期`);
+            session.input.value = formatDate(selected, dateFormat(session.props));
+            void save();
+          } catch (error) {
+            session.error.textContent = errorOf(error).message;
+            session.error.hidden = false;
+            position(session);
+          }
+        });
+        actions.append(item);
+      }
+      session.dropdown.append(actions);
+    }
   }
-  function start(cell: CellRef, initial?: string): void {
+  function start(cell: CellRef, initial?: string, clearOptions = false): void {
     if (dead) return;
     const target = renderer.target(cell);
     if (!target || !model.canWrite(target)) return;
@@ -352,7 +502,7 @@ export function createEditors<TRow extends object>(
         return;
       }
       void save().then((saved) => {
-        if (saved && !current && !dead) start(cell, initial);
+        if (saved && !current && !dead) start(cell, initial, clearOptions);
       });
       return;
     }
@@ -377,9 +527,9 @@ export function createEditors<TRow extends object>(
             ? column.editor
             : 'text';
     const box = el('div', 'et-editor'),
-      input = el('input', 'et-editor-input'),
       dropdown = el('div', 'et-editor-dropdown'),
       error = el('div', 'et-editor-error');
+    let input: HTMLInputElement | HTMLTextAreaElement = el('input', 'et-editor-input');
     error.hidden = true;
     input.setAttribute('aria-label', `编辑${column.title}`);
     input.autocomplete = 'off';
@@ -395,6 +545,7 @@ export function createEditors<TRow extends object>(
             ? dateFormat(props)
             : '';
     const value = renderer.value(cell),
+      clearDraft = clearOptions && (kind === 'select' || kind === 'cascader'),
       session: Session = {
         cell,
         target,
@@ -402,10 +553,12 @@ export function createEditors<TRow extends object>(
         mode: initial === undefined ? 'edit' : 'entry',
         box,
         input,
+        expanded: false,
         error,
         dropdown,
         epoch: model.invalidate(),
-        value,
+        value: clearDraft ? (kind === 'cascader' || props.multiple === true ? [] : '') : value,
+        clearDraft,
         composing: false,
         committing: false,
         request: 0,
@@ -417,28 +570,100 @@ export function createEditors<TRow extends object>(
         roots: [],
       };
     current = session;
-    input.value = initial ?? textValue(value);
+    const initialText = initial ?? textValue(value);
+    input.value = initialText;
     box.append(input, error);
     if (['select', 'date', 'cascader'].includes(kind)) box.append(dropdown);
     renderer.popup.append(box);
     renderer.setEditing(cell);
     position(session);
-    input.addEventListener('compositionstart', () => {
-      session.composing = true;
-    });
-    input.addEventListener('compositionend', () => {
-      session.composing = false;
-    });
-    input.addEventListener('pointerdown', () => {
+    function bindInput(): void {
+      input.addEventListener('compositionstart', () => {
+        session.composing = true;
+      });
+      input.addEventListener('compositionend', () => {
+        session.composing = false;
+        expandIfNeeded();
+      });
+      input.addEventListener('pointerdown', () => {
+        session.mode = 'edit';
+      });
+      input.addEventListener('input', () => {
+        const hadError = !session.error.hidden;
+        session.error.hidden = true;
+        input.removeAttribute('aria-invalid');
+        if (hadError) position(session);
+        if (kind === 'select' || kind === 'cascader') void loadOptions(session, input.value);
+        if (!session.composing) expandIfNeeded();
+      });
+      input.addEventListener('paste', (event) => {
+        if (kind !== 'text' || session.expanded || !(event instanceof ClipboardEvent)) return;
+        const text = event.clipboardData?.getData('text/plain');
+        if (!text || !/[\r\n]/.test(text)) return;
+        // 原生单行 input 会丢弃换行，先展开再替换选区，并遵循原有长度限制。
+        event.preventDefault();
+        expandText();
+        replaceSelection(text.replace(/\r\n?/g, '\n'));
+      });
+    }
+    function replaceSelection(text: string): void {
+      const start = input.selectionStart ?? input.value.length,
+        end = input.selectionEnd ?? start,
+        available =
+          input.maxLength < 0
+            ? text.length
+            : Math.max(0, input.maxLength - input.value.length + end - start);
+      input.setRangeText(text.slice(0, available), start, end, 'end');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    // 切换输入元素时保留草稿和光标，避免横向滚动遮住长文本；组合输入结束后再切换。
+    function expandText(): void {
+      if (session.expanded || current !== session) return;
+      const area = el('textarea', 'et-editor-input');
+      for (const attr of input.attributes) area.setAttribute(attr.name, attr.value);
+      area.value = input.value;
+      const start = input.selectionStart,
+        end = input.selectionEnd;
+      input.replaceWith(area);
+      input = area;
+      session.input = area;
+      session.expanded = true;
       session.mode = 'edit';
-    });
-    input.addEventListener('input', () => {
-      const hadError = !session.error.hidden;
-      session.error.hidden = true;
-      input.removeAttribute('aria-invalid');
-      if (hadError) position(session);
-      if (kind === 'select' || kind === 'cascader') void loadOptions(session, input.value);
-    });
+      box.classList.add('et-textarea-editor');
+      box.querySelector('.et-text-expand')?.remove();
+      const actions = el('div', 'et-textarea-actions');
+      actions.append(
+        el('span', '', 'Enter 换行 · Ctrl/Cmd+Enter 保存'),
+        button('取消编辑', '取消', () => cancel()),
+        button('保存文本', '保存', () => {
+          void save();
+        }),
+      );
+      box.append(actions);
+      bindInput();
+      position(session);
+      area.focus({ preventScroll: true });
+      area.setSelectionRange(start, end);
+    }
+    function expandIfNeeded(): void {
+      if (
+        kind === 'text' &&
+        !session.expanded &&
+        (input.value.includes('\n') ||
+          (input.clientWidth > 0 && input.scrollWidth > input.clientWidth))
+      )
+        expandText();
+    }
+    bindInput();
+    if (kind === 'text') {
+      box.classList.add('et-text-editor');
+      box.append(button('展开多行编辑', '↗', expandText));
+      box.lastElementChild?.classList.add('et-text-expand');
+    }
+    if (kind === 'textarea' || (kind === 'text' && initialText.includes('\n'))) {
+      expandText();
+      input.value = initialText;
+    } else expandIfNeeded();
     if (kind === 'number') {
       input.inputMode = 'decimal';
       box.classList.add('et-number-editor');
@@ -483,6 +708,14 @@ export function createEditors<TRow extends object>(
         else control.append(step);
       }
     }
+    box.addEventListener('pointerdown', (event) => {
+      // Safari 点击按钮会先把焦点移到 body；保留输入焦点，点击完成后再执行保存或展开。
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest('.et-text-expand, .et-textarea-actions button')
+      )
+        event.preventDefault();
+    });
     box.addEventListener('keydown', (event) => {
       if (event.isComposing || session.composing) return;
       if (event.key === 'Escape') {
@@ -491,27 +724,62 @@ export function createEditors<TRow extends object>(
         cancel();
         return;
       }
+      if (
+        (kind === 'text' || kind === 'textarea') &&
+        event.target === input &&
+        event.key === 'Enter' &&
+        event.altKey
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        expandText();
+        replaceSelection('\n');
+        return;
+      }
+      if (
+        session.expanded &&
+        event.target === input &&
+        event.key === 'Enter' &&
+        !event.ctrlKey &&
+        !event.metaKey
+      ) {
+        event.stopPropagation();
+        return;
+      }
+      if (
+        (session.expanded || event.target === box.querySelector('.et-text-expand')) &&
+        event.target instanceof HTMLButtonElement &&
+        (event.key === 'Enter' || event.key === ' ')
+      ) {
+        event.stopPropagation();
+        return;
+      }
       // 弹层支持原生 Tab 聚焦；输入框仍沿用表格 Tab 提交语义。
       if (event.key === 'Tab' && (event.target !== input || event.altKey)) {
         event.stopPropagation();
         return;
       }
-      if (
-        kind === 'date' &&
-        [
-          'ArrowDown',
-          'ArrowUp',
-          'ArrowLeft',
-          'ArrowRight',
-          'PageDown',
-          'PageUp',
-          'Home',
-          'End',
-        ].includes(event.key)
-      ) {
+      const dateCalendarKeys =
+        event.target === input
+          ? ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']
+          : [
+              'ArrowDown',
+              'ArrowUp',
+              'ArrowLeft',
+              'ArrowRight',
+              'PageDown',
+              'PageUp',
+              'Home',
+              'End',
+            ];
+      if (kind === 'date' && dateCalendarKeys.includes(event.key)) {
         event.preventDefault();
         event.stopPropagation();
-        const date = new Date(session.calendarDate ?? new Date());
+        const base =
+          event.target === input
+            ? (parseDate(input.value, dateFormat(props)) ?? session.calendarDate ?? new Date())
+            : (session.calendarDate ?? new Date());
+        const date = new Date(base);
         const offset =
           event.key === 'ArrowDown'
             ? 7
@@ -545,6 +813,7 @@ export function createEditors<TRow extends object>(
       }
       if (
         kind === 'cascader' &&
+        !(session.clearDraft && event.key === 'Enter') &&
         ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Enter'].includes(event.key)
       ) {
         event.preventDefault();
@@ -563,6 +832,7 @@ export function createEditors<TRow extends object>(
             .querySelectorAll<HTMLButtonElement>('.et-option')
             [session.highlighted]?.click();
         } else {
+          session.clearDraft = false;
           const direction = event.key === 'ArrowDown' ? 1 : -1;
           for (let count = 0; count < session.choices.length; count++) {
             session.highlighted =
@@ -580,6 +850,7 @@ export function createEditors<TRow extends object>(
       if (kind === 'select' && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
         event.preventDefault();
         event.stopPropagation();
+        session.clearDraft = false;
         const direction = event.key === 'ArrowDown' ? 1 : -1;
         for (let count = 0; count < session.choices.length; count++) {
           session.highlighted =
@@ -600,7 +871,10 @@ export function createEditors<TRow extends object>(
         selectOption(session, session.choices[session.highlighted]!);
       }
     });
-    box.addEventListener('focusout', () =>
+    box.addEventListener('focusout', (event) => {
+      if (scrolling) return;
+      // 浏览器在 focusout 与 focusin 之间可能执行微任务，内部按钮切换不能触发保存。
+      if (event.relatedTarget instanceof Node && box.contains(event.relatedTarget)) return;
       queueMicrotask(() => {
         if (
           current === session &&
@@ -609,8 +883,8 @@ export function createEditors<TRow extends object>(
           !session.composing
         )
           void save();
-      }),
-    );
+      });
+    });
     if (kind === 'select' || kind === 'cascader') {
       input.value = initial ?? '';
       input.readOnly = props.searchable === false;
@@ -631,7 +905,9 @@ export function createEditors<TRow extends object>(
     cancel: () => cancel(),
     active: () => current !== null,
     arrowNavigation: () =>
-      current?.mode === 'entry' && (current.kind === 'text' || current.kind === 'number'),
+      current?.mode === 'entry' &&
+      !current.expanded &&
+      (current.kind === 'text' || current.kind === 'number'),
     enterEdit() {
       if (!current) return;
       current.mode = 'edit';
@@ -645,14 +921,11 @@ export function createEditors<TRow extends object>(
         cancel();
         return;
       }
-      if (!renderer.visible(session.cell)) {
-        void save();
-        return;
-      }
       position(session);
     },
     destroy() {
       dead = true;
+      abort.abort();
       cancel();
     },
   };

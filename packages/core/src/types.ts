@@ -4,7 +4,12 @@ export type Scalar = string | number | boolean | null | undefined;
 export type Row = Record<string, unknown>;
 export type Theme = 'light' | 'green' | 'dark';
 export type Density = 'normal' | 'compact';
-export type EditorName = 'text' | 'number' | 'date' | 'select' | 'cascader';
+export type EditorName = 'text' | 'textarea' | 'number' | 'date' | 'select' | 'cascader';
+export type DateShortcut = {
+  label: string;
+  /** 接收本地当天零点，返回要选择的日历日期。 */
+  getDate: (today: Date) => Date;
+};
 export type Rule = RuleItem;
 export type Option =
   Scalar | { label: string; value: Scalar; disabled?: boolean; children?: Option[] };
@@ -196,7 +201,7 @@ export type DerivedCell<TRow extends object = Row> =
         | 'min'
         | 'max'
         | 'avg'
-        | ((rows: readonly TRow[], ctx: GroupContext<TRow>) => Scalar);
+        | ((rows: readonly TRow[], ctx: DerivedContext<TRow>) => Scalar);
     }
   | {
       type: 'input';
@@ -213,15 +218,19 @@ export interface DerivedRowRule<TRow extends object = Row> {
   level: string | 'table';
   position?: 'after-group' | 'before-group';
   labelColumn: string;
-  label: string | ((ctx: GroupContext<TRow>) => string);
+  label: string | ((ctx: DerivedContext<TRow>) => string);
   cells: Record<string, DerivedCell<TRow>>;
-  visible?: (ctx: GroupContext<TRow>) => boolean;
+  visible?: (ctx: DerivedContext<TRow>) => boolean;
 }
 export interface SummaryConfig<TRow extends object = Row> {
+  /** 默认展示记录数及全部统计项；false 关闭底部汇总栏。 */
+  display?: false | { rowCount?: boolean; items?: string[]; configurable?: boolean };
   items: {
     key: string;
     label: string;
     compute: (ctx: SummaryContext<TRow>) => Scalar;
+    /** 仅影响底部展示，不改变 getSummary / getSubmission 中的原始值。 */
+    formatter?: (value: Scalar) => string;
     /** 可选的纯函数差量更新；首次创建和配置变化仍调用 compute。 */
     update?: (ctx: SummaryUpdateContext<TRow>) => Scalar;
   }[];
@@ -346,11 +355,14 @@ export type PasteReport = {
   failed: { target: CellTarget; reason: string }[];
   truncated: number;
 };
+export type SourceSplice = { start: number; deleteCount: number; insertCount: number };
 export interface TableEvents<TRow extends object = Row> {
   dataChange: {
     source: string;
     changes: readonly CellChange[];
     recordChanges: readonly RecordChange<TRow>[];
+    /** 未经展开的源数组紧凑变更区间，配合紧凑 recordChanges 表达平移。 */
+    splice?: Readonly<SourceSplice>;
     dataSource: readonly TRow[];
     revision: number;
   };

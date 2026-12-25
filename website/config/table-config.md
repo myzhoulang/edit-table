@@ -20,7 +20,7 @@
 | calculations          | CalculationRule[]                                   | []                | 按 reads / writes 拓扑执行                              |
 | derivedRows           | DerivedRowRule[]                                    | []                | 聚合、输入、计算与文本                                  |
 | validateDerivedValues | (values, context) => string / null                  | 无                | 独立输入的事务前全局检查                                |
-| summary               | SummaryConfig                                       | 无                | 返回原始标量的纯函数汇总                                |
+| summary               | SummaryConfig                                       | 展示记录数        | 纯函数统计与可配置的底部汇总栏                          |
 | context               | unknown                                             | undefined         | 供计算、派生、汇总和操作读取                            |
 | locale                | Partial&lt;Locale&gt;                               | 中文              | empty / loading / retry / noOptions / search / readonly |
 | editorOptions         | 按 EditorName 的参数表                              | {}                | 同类默认参数，列参数优先                                |

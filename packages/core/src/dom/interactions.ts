@@ -600,11 +600,6 @@ export function createInteractions<TRow extends object>(
     menu?.remove();
     menu = el('div', 'et-context-menu');
     menu.setAttribute('role', 'menu');
-    renderer.placePopup(
-      menu,
-      Math.max(4, Math.min(event.clientX, window.innerWidth - 220)),
-      Math.max(4, Math.min(event.clientY, window.innerHeight - 340)),
-    );
     const add = (label: string, command: string, disabled: boolean, danger = false): void => {
       const btn = el('button', `et-menu-item${danger ? ' et-danger' : ''}`, label);
       btn.type = 'button';
@@ -719,54 +714,137 @@ export function createInteractions<TRow extends object>(
       });
       menu.append(btn);
     }
+    const { scaleY } = renderer.placePopup(menu, 4, 4);
+    menu.style.maxHeight = `${Math.min(330, (window.innerHeight - 8) / scaleY)}px`;
     renderer.popup.append(menu);
+    const bounds = menu.getBoundingClientRect();
+    renderer.placePopup(
+      menu,
+      Math.max(4, Math.min(event.clientX, window.innerWidth - bounds.width - 4)),
+      Math.max(4, Math.min(event.clientY, window.innerHeight - bounds.height - 4)),
+    );
   }
   renderer.body.addEventListener('contextmenu', showMenu, { signal: abort.signal });
+  let touch: { id: number; x: number; y: number; lastX: number; axis?: 'x' | 'y' } | undefined;
+  function selectFromPointer(event: PointerEvent, cell: CellRef, drag: boolean): void {
+    const previousSelection = selection;
+    void (async (): Promise<void> => {
+      try {
+        if (!(await editors.save()) || selection !== previousSelection || model.destroyed()) return;
+        renderer.body.focus({ preventScroll: true });
+        dragBase = event.ctrlKey || event.metaKey ? selection.ranges : [];
+        rowDragging = cell.col < 0;
+        if (rowDragging)
+          selectRows(
+            event.shiftKey && rowAnchor !== null ? rowAnchor : cell.row,
+            cell.row,
+            dragBase,
+          );
+        else choose(cell, event.shiftKey, event.ctrlKey || event.metaKey);
+        if (!drag) return;
+        dragging = true;
+        pointer = { x: event.clientX, y: event.clientY };
+        autoScroll = setInterval(() => {
+          if (!dragging) return;
+          const rect = renderer.body.getBoundingClientRect();
+          let dx = 0,
+            dy = 0;
+          if (!rowDragging && pointer.x < rect.left + 28) dx = -18;
+          else if (!rowDragging && pointer.x > rect.right - 28) dx = 18;
+          if (pointer.y < rect.top + 28) dy = -18;
+          else if (pointer.y > rect.bottom - 28) dy = 18;
+          if (dx || dy) {
+            renderer.scrollBy(dx, dy);
+            dragTo();
+          }
+        }, 40);
+      } catch (error) {
+        renderer.showState(errorOf(error).message, undefined, true);
+      }
+    })();
+  }
+  function releaseTouch(pointerId?: number): void {
+    if (pointerId !== undefined && touch?.id !== pointerId) return;
+    if (touch && renderer.body.hasPointerCapture?.(touch.id)) {
+      try {
+        renderer.body.releasePointerCapture?.(touch.id);
+      } catch {
+        // 忽略已释放的指针捕获状态。
+      }
+    }
+    touch = undefined;
+  }
   renderer.body.addEventListener(
     'pointerdown',
     (event) => {
       if (event.button !== 0) return;
       const cell = renderer.hit(event.clientX, event.clientY);
       if (!cell) return;
+      if (event.pointerType === 'touch') {
+        touch = event.isPrimary
+          ? { id: event.pointerId, x: event.clientX, y: event.clientY, lastX: event.clientX }
+          : undefined;
+        return;
+      }
       event.preventDefault();
-      const previousSelection = selection;
-      void (async (): Promise<void> => {
-        try {
-          if (!(await editors.save()) || selection !== previousSelection || model.destroyed())
-            return;
-          renderer.body.focus({ preventScroll: true });
-          dragBase = event.ctrlKey || event.metaKey ? selection.ranges : [];
-          rowDragging = cell.col < 0;
-          if (rowDragging)
-            selectRows(
-              event.shiftKey && rowAnchor !== null ? rowAnchor : cell.row,
-              cell.row,
-              dragBase,
-            );
-          else choose(cell, event.shiftKey, event.ctrlKey || event.metaKey);
-          dragging = true;
-          pointer = { x: event.clientX, y: event.clientY };
-          autoScroll = setInterval(() => {
-            if (!dragging) return;
-            const rect = renderer.body.getBoundingClientRect();
-            let dx = 0,
-              dy = 0;
-            if (!rowDragging && pointer.x < rect.left + 28) dx = -18;
-            else if (!rowDragging && pointer.x > rect.right - 28) dx = 18;
-            if (pointer.y < rect.top + 28) dy = -18;
-            else if (pointer.y > rect.bottom - 28) dy = 18;
-            if (dx || dy) {
-              renderer.scrollBy(dx, dy);
-              dragTo();
-            }
-          }, 40);
-        } catch (error) {
-          renderer.showState(errorOf(error).message, undefined, true);
-        }
-      })();
+      selectFromPointer(event, cell, true);
     },
     { signal: abort.signal },
   );
+  renderer.body.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!touch || event.pointerId !== touch.id) return;
+      if (!touch.axis) {
+        const dx = Math.abs(event.clientX - touch.x);
+        const dy = Math.abs(event.clientY - touch.y);
+        if (Math.max(dx, dy) < 8) return;
+        touch.axis = dx > dy ? 'x' : 'y';
+        if (touch.axis === 'x') {
+          try {
+            renderer.body.setPointerCapture?.(event.pointerId);
+          } catch {
+            // 某些环境不支持或已失效的 pointerId 不阻断横向滑动。
+          }
+        }
+      }
+      // 纵向滑动与双指缩放由浏览器处理，横向位移走独立滚动条。
+      if (touch.axis === 'x') {
+        const width = renderer.body.getBoundingClientRect().width;
+        const scale = width ? renderer.body.offsetWidth / width || 1 : 1;
+        renderer.scrollBy((touch.lastX - event.clientX) * scale, 0);
+        touch.lastX = event.clientX;
+      }
+    },
+    { signal: abort.signal },
+  );
+  renderer.body.addEventListener(
+    'pointerup',
+    (event) => {
+      if (!touch || event.pointerId !== touch.id) return;
+      if (!touch.axis) {
+        const cell = renderer.hit(event.clientX, event.clientY);
+        if (cell) selectFromPointer(event, cell, false);
+      }
+      releaseTouch(event.pointerId);
+    },
+    { signal: abort.signal },
+  );
+  renderer.body.addEventListener(
+    'pointercancel',
+    (event) => {
+      releaseTouch(event.pointerId);
+    },
+    { signal: abort.signal },
+  );
+  for (const eventName of ['pointerup', 'pointercancel'] as const)
+    document.addEventListener(
+      eventName,
+      (event) => {
+        if (touch?.id === event.pointerId) releaseTouch(event.pointerId);
+      },
+      { signal: abort.signal },
+    );
   function dragTo(): void {
     const rect = renderer.body.getBoundingClientRect(),
       cell = renderer.hit(
@@ -843,14 +921,15 @@ export function createInteractions<TRow extends object>(
     if (
       event.target instanceof HTMLElement &&
       event.target.closest(
-        '.et-toolbar, .et-toolbar-menu, .et-context-menu, .et-merge-preview, .et-pinned-manager, .et-pin-controls, .et-horizontal-scroll',
+        '.et-toolbar, .et-toolbar-menu, .et-context-menu, .et-merge-preview, .et-pinned-manager, .et-pin-controls, .et-horizontal-scroll, .et-summary, .et-summary-menu',
       )
     ) {
       if (event.key === 'Escape') {
         event.preventDefault();
         menu?.remove();
         renderer.popup.querySelector('.et-toolbar-menu')?.remove();
-        renderer.body.focus({ preventScroll: true });
+        if (editors.active() && event.target.closest('.et-horizontal-scroll')) editors.cancel();
+        else renderer.body.focus({ preventScroll: true });
       }
       return;
     }
@@ -860,6 +939,11 @@ export function createInteractions<TRow extends object>(
     }
     const command = event.ctrlKey || event.metaKey;
     if (editors.active()) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        editors.cancel();
+        return;
+      }
       if (event.key === 'F2') {
         event.preventDefault();
         editors.enterEdit();
@@ -1016,7 +1100,8 @@ export function createInteractions<TRow extends object>(
     }
     if (event.key === 'Backspace') {
       event.preventDefault();
-      if (selection.active && selection.mode !== 'row') editors.start(selection.active, '');
+      if (selection.active && selection.mode !== 'row')
+        editors.start(selection.active, '', renderer.behavior(selection.active, 'clearable'));
       else void execute('clear');
       return;
     }
@@ -1117,7 +1202,8 @@ export function createInteractions<TRow extends object>(
   );
   document.addEventListener(
     'scroll',
-    () => {
+    (event) => {
+      if (event.target instanceof Node && renderer.popup.contains(event.target)) return;
       hideTooltip();
       menu?.remove();
       menu = null;
@@ -1136,15 +1222,10 @@ export function createInteractions<TRow extends object>(
   function showCellTooltip(cell: CellRef, x: number, y: number, delay = 200): void {
     hideTooltip();
     try {
-      const target = renderer.target(cell),
-        row = renderer.view().rows[cell.row],
+      const row = renderer.view().rows[cell.row],
         column = renderer.view().columns[cell.col];
       if (!row || !column) return;
-      const issue = target
-        ? model
-            .getErrors()
-            .find((error) => error.target && targetKey(error.target) === targetKey(target))
-        : undefined;
+      const issue = renderer.error(cell);
       const data = row.kind === 'record' ? model.getState().rows[row.sourceIndex] : undefined;
       const comment = data
         ? column.comment?.(data, {
@@ -1156,10 +1237,11 @@ export function createInteractions<TRow extends object>(
           })
         : undefined;
       const content = renderer.content(cell);
+      const textContent = content?.querySelector<HTMLElement>('.et-cell-text') ?? content;
       const overflow =
         column.overflowTooltip !== false &&
-        content &&
-        content.scrollWidth > content.clientWidth + 1;
+        textContent &&
+        textContent.scrollWidth > textContent.clientWidth + 1;
       const text = issue?.message ?? comment ?? (overflow ? renderer.display(cell) : undefined);
       if (!text) return;
       tooltipTimer = setTimeout(() => {

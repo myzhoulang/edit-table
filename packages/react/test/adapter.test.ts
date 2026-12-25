@@ -124,4 +124,96 @@ describe('React 薄适配', () => {
     expect(host.children).toHaveLength(0);
     root = createRoot(host);
   });
+  it('内联 config 与 renderers 引用变化保留撤销历史、列宽和汇总偏好，并刷新闭包内容', async () => {
+    const ref = createRef<TableInstance<TestRow>>();
+    const computeCount = ({ rows }: { rows: readonly TestRow[] }): number => rows.length;
+    const makeConfig = (): TableConfig<TestRow> => ({
+      columns: [{ field: 'name', title: '名称', editable: true, width: 160 }],
+      summary: {
+        items: [{ key: 'count', label: '计数', compute: computeCount }],
+      },
+    });
+    await render(
+      {
+        config: makeConfig(),
+        dataSource: [{ id: '1', name: '初始' }],
+        options: { rowKey: 'id' },
+        renderers: {
+          name: (value) => createElement('b', { 'data-tag': 'v1' }, `v1:${String(value)}`),
+        },
+      },
+      ref,
+    );
+    await act(async () => {
+      ref.current!.updateFields([{ rowKey: '1', fields: { name: '修改' } }]);
+      ref.current!.setColumnWidth('name', 240);
+      host.querySelector<HTMLButtonElement>('button[aria-label="统计设置"]')!.click();
+      const checkbox = host.querySelector<HTMLInputElement>(
+        '.et-summary-menu input[type="checkbox"]',
+      )!;
+      checkbox.click();
+    });
+    expect(host.querySelector('[data-summary-key="$rowCount"]')).toBeNull();
+    await render(
+      {
+        config: makeConfig(),
+        dataSource: [{ id: '1', name: '初始' }],
+        options: { rowKey: 'id' },
+        renderers: {
+          name: (value) => createElement('b', { 'data-tag': 'v2' }, `v2:${String(value)}`),
+        },
+      },
+      ref,
+    );
+    expect(ref.current!.getCommandState('undo').enabled).toBe(true);
+    expect(host.querySelector('[data-summary-key="$rowCount"]')).toBeNull();
+    expect(host.querySelector('[data-tag="v2"]')?.textContent).toBe('v2:修改');
+  });
+  it('configVersion 控制含回调新引用的配置更新时机', async () => {
+    const ref = createRef<TableInstance<TestRow>>();
+    const makeConfig = (title: string): TableConfig<TestRow> => ({
+      columns: [
+        {
+          field: 'name',
+          title,
+          editable: true,
+          formatter: (v) => String(v ?? ''),
+        },
+      ],
+    });
+    await render(
+      {
+        config: makeConfig('初始标题'),
+        configVersion: 1,
+        dataSource: [{ id: '1', name: '初始' }],
+        options: { rowKey: 'id' },
+      },
+      ref,
+    );
+    await act(async () => {
+      ref.current!.updateFields([{ rowKey: '1', fields: { name: '本地' } }]);
+    });
+    await render(
+      {
+        config: makeConfig('未生效标题'),
+        configVersion: 1,
+        dataSource: [{ id: '1', name: '初始' }],
+        options: { rowKey: 'id' },
+      },
+      ref,
+    );
+    expect(host.textContent).toContain('初始标题');
+    expect(ref.current!.getCommandState('undo').enabled).toBe(true);
+    await render(
+      {
+        config: makeConfig('新版本标题'),
+        configVersion: 2,
+        dataSource: [{ id: '1', name: '初始' }],
+        options: { rowKey: 'id' },
+      },
+      ref,
+    );
+    expect(host.textContent).toContain('新版本标题');
+    expect(ref.current!.getCommandState('undo').enabled).toBe(false);
+  });
 });

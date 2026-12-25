@@ -91,6 +91,29 @@ export function normalizeValue<TRow extends object>(
   }
   return value;
 }
+export function normalizeDerivedValue<TRow extends object>(
+  config: TableConfig<TRow>,
+  target: Extract<CellTarget, { kind: 'derived' }>,
+  value: unknown,
+): unknown {
+  // 独立输入的 null 和 undefined 与默认值有区别，直接保留。
+  if (value == null) return value;
+  if (!scalar(value)) throw new Error('独立输入只能是有限标量');
+  const rule = config.derivedRows?.find(({ id }) => id === target.ruleKey);
+  const binding = Object.entries(rule?.cells ?? {}).find(
+    ([, cell]) => cell.type === 'input' && cell.field === target.field,
+  );
+  if (!binding || binding[1].type !== 'input') return value;
+  const [field, input] = binding;
+  const column = config.columns.find((item) => item.field === field);
+  const editor = input.editor ?? 'text';
+  return normalizeValue(value, {
+    valueType:
+      config.columns.find((item) => item.field === target.field)?.valueType ?? column?.valueType,
+    editor,
+    editorProps: { ...config.editorOptions?.[editor], ...column?.editorProps },
+  });
+}
 export async function validateCell<TRow extends object>(
   state: Projection<TRow>,
   config: TableConfig<TRow>,

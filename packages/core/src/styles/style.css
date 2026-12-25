@@ -42,7 +42,8 @@
 }
 .edit-table button,
 .et-popup-layer button,
-.et-popup-layer input {
+.et-popup-layer input,
+.et-popup-layer textarea {
   font: inherit;
 }
 .edit-table button,
@@ -211,6 +212,10 @@
   user-select: none;
   cursor: default;
 }
+.edit-table th.et-column-selectable,
+.edit-table th.et-row-number {
+  cursor: pointer;
+}
 .et-header-title {
   display: block;
   overflow: hidden;
@@ -224,6 +229,15 @@
   display: flex;
   align-items: center;
   padding: 0 12px;
+  overflow: hidden;
+  white-space: inherit;
+  text-overflow: ellipsis;
+}
+.et-cell-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   white-space: inherit;
   text-overflow: ellipsis;
@@ -247,10 +261,14 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   position: relative;
   background: var(--edit-table-bg);
+}
+.edit-table:is([data-scroll-left='true'], [data-scroll-right='true']) .et-body-viewport {
+  touch-action: pan-y pinch-zoom;
 }
 .et-body-canvas {
   position: relative;
@@ -706,6 +724,136 @@
   background: var(--edit-table-active-color, #1677ff) !important;
   color: #fff;
 }
+.et-date-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 5px;
+  padding: 8px 4px 3px;
+  border-top: 1px solid var(--edit-table-border, #e5eaf1);
+}
+.et-date-shortcuts button {
+  width: auto;
+  height: auto;
+  padding: 5px 2px;
+  font-size: 12px !important;
+  color: var(--edit-table-active-color, #1677ff);
+}
+.et-text-editor:not(.et-textarea-editor) .et-editor-input {
+  padding-right: 34px;
+}
+.et-text-expand {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30px;
+  height: 100%;
+}
+.et-merged-editor {
+  border-radius: 0;
+}
+.et-text-editor.et-merged-editor .et-editor-input {
+  padding: 0 10px;
+}
+.et-merged-editor .et-text-expand {
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+}
+.et-textarea-editor textarea {
+  resize: none;
+  padding: 10px 12px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+.et-textarea-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--edit-table-border, #e5eaf1);
+}
+.et-textarea-actions span {
+  flex: 1;
+  color: #8290a5;
+  font-size: 11px;
+}
+.et-textarea-actions button,
+.et-summary > button,
+.et-summary-menu > button {
+  width: auto;
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+.et-textarea-actions button:last-child {
+  color: #fff;
+  background: var(--edit-table-active-color, #1677ff);
+}
+.et-summary {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--edit-table-border);
+  border-radius: 0 0 7px 7px;
+  background: var(--edit-table-header-bg);
+  font-size: 12px;
+}
+.et-summary-title {
+  flex: none;
+  color: var(--edit-table-header-text);
+}
+.et-summary-values {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 24px;
+  overflow-x: auto;
+}
+.et-summary-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.et-summary-label,
+.et-summary-empty {
+  color: var(--edit-table-header-text);
+}
+.et-summary-menu {
+  position: fixed;
+  z-index: 105;
+  width: 240px;
+  max-width: calc(100vw - 8px);
+  max-height: min(360px, calc(100vh - 16px));
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--edit-table-border, #e5eaf1);
+  border-radius: 8px;
+  background: var(--edit-table-bg, #fff);
+  box-shadow: 0 6px 24px #172b4d26;
+}
+.et-summary-menu-title {
+  display: block;
+  padding: 4px 8px 8px;
+}
+.et-summary-menu > button {
+  display: block;
+  margin: 8px 0 0 auto;
+  color: var(--edit-table-active-color, #1677ff);
+}
 .et-cascader-back {
   border: 0;
   background: transparent;
@@ -738,6 +886,11 @@
   background: transparent;
   text-align: left;
   color: inherit;
+}
+.et-context-menu,
+.et-toolbar-menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .et-menu-item:hover {
   background: var(--edit-table-selected-bg, #eef5ff);

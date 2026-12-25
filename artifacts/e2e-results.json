@@ -4,11 +4,11 @@
       "/Users/zhoulangzhoulang/.local/share/fnm/node-versions/v24.15.0/installation/bin/node",
       "/Users/zhoulangzhoulang/development/edit-table/node_modules/.bin/playwright",
       "test",
-      "e2e/fixed-scroll.spec.ts",
-      "e2e/row-controls.spec.ts",
-      "e2e/table.spec.ts",
-      "--grep",
-      "主题、密度|整列边框跨|固定副本仅|固定区支持"
+      "--project=chromium",
+      "e2e/analysis-regressions.spec.ts",
+      "e2e/completion.spec.ts",
+      "e2e/editing-summary.spec.ts",
+      "e2e/editor-overflow-scroll.spec.ts"
     ],
     "configFile": "/Users/zhoulangzhoulang/development/edit-table/playwright.config.ts",
     "rootDir": "/Users/zhoulangzhoulang/development/edit-table/e2e",
@@ -110,64 +110,6 @@
         "dependencies": [],
         "ignoreSnapshots": false,
         "__projectId": "chromium"
-      },
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "/Users/zhoulangzhoulang/development/edit-table/test-results/e2e",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 3
-        },
-        "name": "firefox",
-        "testDir": "/Users/zhoulangzhoulang/development/edit-table/e2e",
-        "snapshotDir": "/Users/zhoulangzhoulang/development/edit-table/e2e",
-        "testIgnore": "visual.spec.ts",
-        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
-        "timeout": 60000,
-        "use": {
-          "baseURL": "http://127.0.0.1:5179",
-          "viewport": {
-            "width": 1512,
-            "height": 982
-          },
-          "trace": "retain-on-failure",
-          "screenshot": "only-on-failure",
-          "browserName": "firefox"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "__projectId": "firefox"
-      },
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "/Users/zhoulangzhoulang/development/edit-table/test-results/e2e",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 3
-        },
-        "name": "webkit",
-        "testDir": "/Users/zhoulangzhoulang/development/edit-table/e2e",
-        "snapshotDir": "/Users/zhoulangzhoulang/development/edit-table/e2e",
-        "testIgnore": "visual.spec.ts",
-        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
-        "timeout": 60000,
-        "use": {
-          "baseURL": "http://127.0.0.1:5179",
-          "viewport": {
-            "width": 1512,
-            "height": 982
-          },
-          "trace": "retain-on-failure",
-          "screenshot": "only-on-failure",
-          "browserName": "webkit"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "__projectId": "webkit"
       }
     ],
     "quiet": false,
@@ -197,13 +139,13 @@
   },
   "suites": [
     {
-      "title": "fixed-scroll.spec.ts",
-      "file": "fixed-scroll.spec.ts",
+      "title": "analysis-regressions.spec.ts",
+      "file": "analysis-regressions.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "整列边框跨固定副本和管理栏，与头体在滚动、变宽和换密度后保持对齐",
+          "title": "选择编辑器的空白草稿可以取消，也可以提交清空",
           "ok": true,
           "tags": [],
           "tests": [
@@ -218,12 +160,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1420,
+                  "duration": 1853,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:08.491Z",
+                  "startTime": "2026-12-25T14:35:27.316Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -231,13 +173,13 @@
               "status": "expected"
             }
           ],
-          "id": "33d72cefaf643630a709-058c409b83bdc0c63814",
-          "file": "fixed-scroll.spec.ts",
-          "line": 323,
+          "id": "87e9b93153d98b82ee7c-78bb804ff79624a37c23",
+          "file": "analysis-regressions.spec.ts",
+          "line": 26,
           "column": 1
         },
         {
-          "title": "固定副本仅绘制列边框，复制不重复，管理按钮仍可用且切换选区后清理",
+          "title": "弹层内部可以滚动，页面滚动会关闭统计设置",
           "ok": true,
           "tags": [],
           "tests": [
@@ -252,12 +194,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 736,
+                  "duration": 1230,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:10.315Z",
+                  "startTime": "2026-12-25T14:35:31.373Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -265,13 +207,13 @@
               "status": "expected"
             }
           ],
-          "id": "33d72cefaf643630a709-575125265ac90ee34f87",
-          "file": "fixed-scroll.spec.ts",
-          "line": 392,
+          "id": "87e9b93153d98b82ee7c-a5904d2953e3509c0491",
+          "file": "analysis-regressions.spec.ts",
+          "line": 65,
           "column": 1
         },
         {
-          "title": "整列边框跨固定副本和管理栏，与头体在滚动、变宽和换密度后保持对齐",
+          "title": "合并格显示非首行的校验错误及悬停提示",
           "ok": true,
           "tags": [],
           "tests": [
@@ -279,19 +221,19 @@
               "timeout": 60000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "firefox",
-              "projectName": "firefox",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 3,
-                  "parallelIndex": 2,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3280,
+                  "duration": 915,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:10.597Z",
+                  "startTime": "2026-12-25T14:35:32.632Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -299,13 +241,251 @@
               "status": "expected"
             }
           ],
-          "id": "33d72cefaf643630a709-5cb4468fa41f86621bad",
-          "file": "fixed-scroll.spec.ts",
+          "id": "87e9b93153d98b82ee7c-0dcd8ff1d88197c99ebb",
+          "file": "analysis-regressions.spec.ts",
+          "line": 94,
+          "column": 1
+        },
+        {
+          "title": "固定对比行保持正文的跨列布局",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 437,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:33.565Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-4b3d495ad0e637361ba8",
+          "file": "analysis-regressions.spec.ts",
+          "line": 129,
+          "column": 1
+        },
+        {
+          "title": "放大容器中的数字编辑器保持单元格的屏幕高度",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 550,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:34.021Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-1e99e0c51cd4a97f5323",
+          "file": "analysis-regressions.spec.ts",
+          "line": 153,
+          "column": 1
+        },
+        {
+          "title": "触摸横滑滚动宽表，轻触选择和纵向滑动继续生效",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 833,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:34.585Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-69216d84d0900e87712d",
+          "file": "analysis-regressions.spec.ts",
+          "line": 172,
+          "column": 1
+        },
+        {
+          "title": "校验失败后外部点击保留活动格，修正后从原格导航",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 692,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:35.433Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-2098dd59e8d82b8186d3",
+          "file": "analysis-regressions.spec.ts",
+          "line": 223,
+          "column": 1
+        },
+        {
+          "title": "合并分类的冲突粘贴拒绝整个事务，同值填充仍可整组重命名",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 408,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:36.139Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-c15bfb780069ef8b6403",
+          "file": "analysis-regressions.spec.ts",
+          "line": 257,
+          "column": 1
+        },
+        {
+          "title": "带平移和缩放的祖先内编辑框对齐，外层滚动后跟随单元格",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 481,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:36.557Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-37ed9c75334a4f2c8a61",
+          "file": "analysis-regressions.spec.ts",
+          "line": 286,
+          "column": 1
+        },
+        {
+          "title": "合并格部分可见或完全横向移出时保留草稿，取消后不写入",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 529,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:37.051Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "87e9b93153d98b82ee7c-8665bca637c6c698ded9",
+          "file": "analysis-regressions.spec.ts",
           "line": 323,
           "column": 1
         },
         {
-          "title": "固定副本仅绘制列边框，复制不重复，管理按钮仍可用且切换选区后清理",
+          "title": "无行号时逐行固定按钮留在管理区，不随横向滚动消失",
           "ok": true,
           "tags": [],
           "tests": [
@@ -313,19 +493,19 @@
               "timeout": 60000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "firefox",
-              "projectName": "firefox",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 3,
-                  "parallelIndex": 2,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 974,
+                  "duration": 559,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:14.933Z",
+                  "startTime": "2026-12-25T14:35:37.607Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -333,13 +513,13 @@
               "status": "expected"
             }
           ],
-          "id": "33d72cefaf643630a709-4813673b8c27f75df627",
-          "file": "fixed-scroll.spec.ts",
-          "line": 392,
+          "id": "87e9b93153d98b82ee7c-13e3500640322e26ac44",
+          "file": "analysis-regressions.spec.ts",
+          "line": 365,
           "column": 1
         },
         {
-          "title": "整列边框跨固定副本和管理栏，与头体在滚动、变宽和换密度后保持对齐",
+          "title": "多选数组经原生复制和粘贴保持结构",
           "ok": true,
           "tags": [],
           "tests": [
@@ -347,19 +527,19 @@
               "timeout": 60000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 6,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1706,
+                  "duration": 447,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:15.807Z",
+                  "startTime": "2026-12-25T14:35:38.190Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -367,55 +547,21 @@
               "status": "expected"
             }
           ],
-          "id": "33d72cefaf643630a709-b4151fa395ce75458c8e",
-          "file": "fixed-scroll.spec.ts",
-          "line": 323,
-          "column": 1
-        },
-        {
-          "title": "固定副本仅绘制列边框，复制不重复，管理按钮仍可用且切换选区后清理",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 60000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 6,
-                  "parallelIndex": 1,
-                  "status": "passed",
-                  "duration": 986,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-10-31T15:15:17.796Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "33d72cefaf643630a709-18dd2665dd9e0234762a",
-          "file": "fixed-scroll.spec.ts",
-          "line": 392,
+          "id": "87e9b93153d98b82ee7c-e4b4f31b9c8b98b2d4ce",
+          "file": "analysis-regressions.spec.ts",
+          "line": 389,
           "column": 1
         }
       ]
     },
     {
-      "title": "row-controls.spec.ts",
-      "file": "row-controls.spec.ts",
+      "title": "completion.spec.ts",
+      "file": "completion.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "固定区支持逐行、勾选批量与全部取消，源行显示同步标记",
+          "title": "Ctrl+Home 跳过不可导航行，动态数字编辑器粘贴先归一化再拦截",
           "ok": true,
           "tags": [],
           "tests": [
@@ -430,12 +576,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 1401,
+                  "duration": 1510,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:08.484Z",
+                  "startTime": "2026-12-25T14:35:27.288Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -443,13 +589,13 @@
               "status": "expected"
             }
           ],
-          "id": "14c24abb65459400d053-5aa41cb20294b66f1e14",
-          "file": "row-controls.spec.ts",
-          "line": 8,
+          "id": "222eb7ebef88c56bfdae-5baa2eeeab44b9433168",
+          "file": "completion.spec.ts",
+          "line": 4,
           "column": 1
         },
         {
-          "title": "固定区支持逐行、勾选批量与全部取消，源行显示同步标记",
+          "title": "修改布局匹配字段后立即切换布局",
           "ok": true,
           "tags": [],
           "tests": [
@@ -457,19 +603,19 @@
               "timeout": 60000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "firefox",
-              "projectName": "firefox",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 4,
+                  "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 3144,
+                  "duration": 1249,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:10.729Z",
+                  "startTime": "2026-12-25T14:35:31.035Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -477,13 +623,13 @@
               "status": "expected"
             }
           ],
-          "id": "14c24abb65459400d053-feb12c78196fc3f26435",
-          "file": "row-controls.spec.ts",
-          "line": 8,
+          "id": "222eb7ebef88c56bfdae-41bcc5223798daf60a01",
+          "file": "completion.spec.ts",
+          "line": 70,
           "column": 1
         },
         {
-          "title": "固定区支持逐行、勾选批量与全部取消，源行显示同步标记",
+          "title": "图标工具栏键盘可达，合并格和数据格带有基础无障碍信息",
           "ok": true,
           "tags": [],
           "tests": [
@@ -491,19 +637,19 @@
               "timeout": 60000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 7,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 1566,
+                  "duration": 965,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:15.931Z",
+                  "startTime": "2026-12-25T14:35:32.304Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -511,21 +657,361 @@
               "status": "expected"
             }
           ],
-          "id": "14c24abb65459400d053-1c07ff2e821014fc0ccb",
-          "file": "row-controls.spec.ts",
-          "line": 8,
+          "id": "222eb7ebef88c56bfdae-01b369b5a6e3e90b75a5",
+          "file": "completion.spec.ts",
+          "line": 106,
+          "column": 1
+        },
+        {
+          "title": "十万行自动高度反复抽样滚动保持锚点与 DOM 上限",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1625,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:33.287Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-8bfc343e92eae3439651",
+          "file": "completion.spec.ts",
+          "line": 130,
+          "column": 1
+        },
+        {
+          "title": "相邻多选区剪切全部复制，非矩形剪切拒绝且不清数据",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 460,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:34.924Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-f8c5b6c7cd92bcb62add",
+          "file": "completion.spec.ts",
+          "line": 192,
+          "column": 1
+        },
+        {
+          "title": "剪切不清空禁止复制的单元格",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 589,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:35.401Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-59c7e0ee179714244986",
+          "file": "completion.spec.ts",
+          "line": 239,
+          "column": 1
+        },
+        {
+          "title": "布局行为控制导航、整列选择和粘贴起点",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 546,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:36.002Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-25a5ff551df6022a897d",
+          "file": "completion.spec.ts",
+          "line": 266,
+          "column": 1
+        },
+        {
+          "title": "全局 number 参数参与提交检查",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 708,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:36.578Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-fe315dc81ae0d5f024eb",
+          "file": "completion.spec.ts",
+          "line": 314,
+          "column": 1
+        },
+        {
+          "title": "日期格式与日历键盘导航",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 661,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:37.307Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-2ec614c483eceb8a91e6",
+          "file": "completion.spec.ts",
+          "line": 340,
+          "column": 1
+        },
+        {
+          "title": "级联选项支持键盘进入与返回",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 648,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:37.986Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-a7116dc0649b8f3b8484",
+          "file": "completion.spec.ts",
+          "line": 363,
+          "column": 1
+        },
+        {
+          "title": "校验 pending 与错误悬浮提示",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 1026,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:38.652Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-77fec36ce8905b4fcda2",
+          "file": "completion.spec.ts",
+          "line": 408,
+          "column": 1
+        },
+        {
+          "title": "固定对比行复用外观，并可通过菜单取消固定",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 434,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:39.687Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-ae72bb8a93f75b156990",
+          "file": "completion.spec.ts",
+          "line": 448,
+          "column": 1
+        },
+        {
+          "title": "自定义操作 end 位置插入到末尾，删除失败显示自定义原因",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 484,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:40.130Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "222eb7ebef88c56bfdae-38d046ac34321d703100",
+          "file": "completion.spec.ts",
+          "line": 483,
           "column": 1
         }
       ]
     },
     {
-      "title": "table.spec.ts",
-      "file": "table.spec.ts",
+      "title": "editing-summary.spec.ts",
+      "file": "editing-summary.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "主题、密度和列显隐",
+          "title": "快捷日期今天处理跨年并支持撤销",
           "ok": true,
           "tags": [],
           "tests": [
@@ -540,12 +1026,12 @@
                   "workerIndex": 2,
                   "parallelIndex": 2,
                   "status": "passed",
-                  "duration": 1228,
+                  "duration": 1481,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:08.483Z",
+                  "startTime": "2026-12-25T14:35:27.278Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -553,13 +1039,13 @@
               "status": "expected"
             }
           ],
-          "id": "544711e0cdb2ec46ff99-98ce91bda51a59016f16",
-          "file": "table.spec.ts",
-          "line": 160,
-          "column": 1
+          "id": "42c10c4599da4f9e7086-7a28e8f56f2197d6a82d",
+          "file": "editing-summary.spec.ts",
+          "line": 79,
+          "column": 3
         },
         {
-          "title": "主题、密度和列显隐",
+          "title": "快捷日期明天处理跨年并支持撤销",
           "ok": true,
           "tags": [],
           "tests": [
@@ -567,53 +1053,19 @@
               "timeout": 60000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "firefox",
-              "projectName": "firefox",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 5,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 2620,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-10-31T15:15:11.475Z",
-                  "annotations": [],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "544711e0cdb2ec46ff99-ade84b67cbc561623007",
-          "file": "table.spec.ts",
-          "line": 160,
-          "column": 1
-        },
-        {
-          "title": "主题、密度和列显隐",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 60000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 8,
+                  "workerIndex": 2,
                   "parallelIndex": 2,
                   "status": "passed",
-                  "duration": 1010,
+                  "duration": 1225,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-31T15:15:16.646Z",
+                  "startTime": "2026-12-25T14:35:31.042Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -621,9 +1073,459 @@
               "status": "expected"
             }
           ],
-          "id": "544711e0cdb2ec46ff99-315fae5cbe007f14b452",
-          "file": "table.spec.ts",
-          "line": 160,
+          "id": "42c10c4599da4f9e7086-9882d767416be85c711c",
+          "file": "editing-summary.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "快捷日期一周后处理跨年并支持撤销",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 903,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:32.289Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-60cdf3af20620ae8546d",
+          "file": "editing-summary.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "快捷日期月底处理跨年并支持撤销",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 534,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:33.204Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-861a026252b190911ca5",
+          "file": "editing-summary.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "快捷日期可全局配置、按列覆盖、关闭并沿用自定义格式",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 636,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:33.774Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-c07ac4e763e3e2017ea8",
+          "file": "editing-summary.spec.ts",
+          "line": 94,
+          "column": 1
+        },
+        {
+          "title": "多行编辑保留换行，Enter 换行、保存、撤销、取消和校验重试",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 1030,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:34.493Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-d5453e4b0613e64ae89b",
+          "file": "editing-summary.spec.ts",
+          "line": 146,
+          "column": 1
+        },
+        {
+          "title": "已有长文本和连续输入自动展开，保持完整草稿和光标",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 980,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:35.542Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-3ff2222eb291c175c5d8",
+          "file": "editing-summary.spec.ts",
+          "line": 180,
+          "column": 1
+        },
+        {
+          "title": "在单行模式粘贴多行文本保留换行和替换选区，并遵循长度限制",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 682,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:36.536Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-15cd1084d7490338254c",
+          "file": "editing-summary.spec.ts",
+          "line": 208,
+          "column": 1
+        },
+        {
+          "title": "汇总配置保留显示选择，更新和撤销同步，不重复统计派生行与固定行",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 929,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:37.233Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-c35f31fc99e00e028857",
+          "file": "editing-summary.spec.ts",
+          "line": 231,
+          "column": 1
+        },
+        {
+          "title": "显式 textarea 编辑器与汇总栏关闭配置生效，销毁清理外部浮层",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 2,
+                  "status": "passed",
+                  "duration": 565,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:38.176Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "42c10c4599da4f9e7086-0da3422f0a39a3ef2ea1",
+          "file": "editing-summary.spec.ts",
+          "line": 268,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "editor-overflow-scroll.spec.ts",
+      "file": "editor-overflow-scroll.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "普通、合并与固定行的长文本显示省略号，保持完整数据、对齐与悬浮提示",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 739,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:38.663Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eeeb7ccffbaaecf075d0-05cbb105576f87cd4968",
+          "file": "editor-overflow-scroll.spec.ts",
+          "line": 45,
+          "column": 1
+        },
+        {
+          "title": "多行草稿在横纵滚动及虚拟窗口切换后保持可见，保存仍写回原记录",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 471,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:39.411Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eeeb7ccffbaaecf075d0-e299b1449d06c693e3dc",
+          "file": "editor-overflow-scroll.spec.ts",
+          "line": 75,
+          "column": 1
+        },
+        {
+          "title": "操作横向滚动条保留编辑器，滚动后取消仍不写入草稿",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 432,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:39.888Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eeeb7ccffbaaecf075d0-83bebdb5ac719c2c0b16",
+          "file": "editor-overflow-scroll.spec.ts",
+          "line": 112,
+          "column": 1
+        },
+        {
+          "title": "自动行高继续换行，源记录删除后关闭编辑器",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 426,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:40.336Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eeeb7ccffbaaecf075d0-e29e42d6625efc51e822",
+          "file": "editor-overflow-scroll.spec.ts",
+          "line": 126,
+          "column": 1
+        },
+        {
+          "title": "文档右侧列展开编辑时保持在表格内，目录不覆盖输入框和保存按钮",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1669,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-25T14:35:40.771Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "eeeb7ccffbaaecf075d0-546307f885a3e7f5d6e8",
+          "file": "editor-overflow-scroll.spec.ts",
+          "line": 145,
           "column": 1
         }
       ]
@@ -631,9 +1533,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-31T15:15:08.068Z",
-    "duration": 10758.542,
-    "expected": 12,
+    "startTime": "2026-12-25T14:35:21.318Z",
+    "duration": 21212.282,
+    "expected": 40,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

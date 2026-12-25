@@ -14,6 +14,7 @@ import { createRenderer } from './renderer';
 import { createEditors } from './editors';
 import { createInteractions } from './interactions';
 import { createToolbar } from './toolbar';
+import { createSummary } from './summary';
 import { clipboardRange } from '../utils/clipboard';
 
 /** 仅在显式创建实例时接触 DOM，包入口可在 Node / SSR 中安全导入。 */
@@ -129,8 +130,16 @@ export function createTable<TRow extends object = Row>(
     return true;
   }
   function cellOf(target: CellTarget): CellRef | null {
-    const row = rowIndex(target),
-      col = renderer.view().columns.findIndex((column) => column.field === target.field);
+    const row = rowIndex(target);
+    let field = target.field;
+    if (target.kind === 'derived') {
+      const rule = model.getConfig().derivedRows?.find(({ id }) => id === target.ruleKey);
+      const binding = Object.entries(rule?.cells ?? {}).find(
+        ([, cell]) => cell.type === 'input' && cell.field === target.field,
+      );
+      if (binding) field = binding[0];
+    }
+    const col = renderer.view().columns.findIndex((column) => column.field === field);
     return row >= 0 && col >= 0 ? { row, col } : null;
   }
   function scrollToCell(target: CellTarget): void {
@@ -548,6 +557,7 @@ export function createTable<TRow extends object = Row>(
       editors.destroy();
       interactions.destroy();
       toolbar.destroy();
+      summary.destroy();
       renderer.destroy();
       model.api.destroy();
     },
@@ -559,6 +569,7 @@ export function createTable<TRow extends object = Row>(
     model.getConfig,
     () => renderer.view().rows.length,
   );
+  const summary = createSummary(renderer, model, options.onError);
   model.bus.on('selectionChange', () => toolbar.refresh());
   let previous = model.getState(),
     previousConfig = model.getConfig(),
@@ -598,6 +609,7 @@ export function createTable<TRow extends object = Row>(
     renderer.renderSelection(interactions.getSelection());
     editors.refresh();
     toolbar.refresh();
+    summary.refresh();
   });
   renderer.onScroll(() => editors.refresh());
   renderer.onUnpin(unpin);
@@ -609,7 +621,8 @@ export function createTable<TRow extends object = Row>(
     (event) => {
       if (
         event.target !== renderer.body &&
-        !(event.target instanceof Node && renderer.root.contains(event.target))
+        !(event.target instanceof Node && renderer.root.contains(event.target)) &&
+        !(event.target instanceof Node && renderer.popup.contains(event.target))
       )
         editors.refresh();
     },
@@ -617,6 +630,7 @@ export function createTable<TRow extends object = Row>(
   );
   renderer.root.dataset.striped = String(model.getConfig().striped === true);
   toolbar.refresh();
+  summary.refresh();
   instance.setLoadingState(hostState);
   if (options.dataLoader)
     queueMicrotask(() => {

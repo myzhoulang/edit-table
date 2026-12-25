@@ -237,6 +237,13 @@ export function project<TRow extends object>(
   const results: DerivedRowView[] = [],
     inputs = new Map(values.map((value) => [derivedKey(value), value]));
   const retained: DerivedValue[] = [];
+  function numericValue(value: unknown): number | null {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean')
+      return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  let precedingResultsChanged = structural;
   // 子组先投影，父组可以读取此前已产生的子组结果；同组按声明顺序处理。
   function derive(group: GroupNode): void {
     for (const child of group.children) derive(child);
@@ -255,12 +262,20 @@ export function project<TRow extends object>(
       const groupDirty =
         (structural && !previousGroups.has(group)) ||
         dirtyIndices.some((index) => index >= group.start && index <= group.end);
+      const readsContext =
+        typeof rule.label === 'function' ||
+        typeof rule.visible === 'function' ||
+        Object.values(rule.cells).some(
+          (cell) =>
+            cell.type === 'compute' ||
+            (cell.type === 'aggregate' && typeof cell.agg === 'function'),
+        );
       if (
         previousResult &&
         (!structural || previousGroups.has(group)) &&
         !groupDirty &&
         !changedInputGroups.has(group.id) &&
-        !Object.values(rule.cells).some((cell) => cell.type === 'compute')
+        !(readsContext && precedingResultsChanged)
       ) {
         results.push(previousResult);
         for (const cell of Object.values(rule.cells))
@@ -303,44 +318,52 @@ export function project<TRow extends object>(
         else if (cell.type === 'compute') value = cell.fn(ctx);
         else if (previousResult && memberRowsUnchanged && typeof cell.agg !== 'function')
           value = previousResult.values[field];
-        else if (cell.agg === 'sum' && previousResult && previous && !structural) {
-          const fieldName = cell.of ?? field;
-          value =
-            Number(previousResult.values[field] ?? 0) +
-            dirtyIndices
-              .filter((index) => index >= group.start && index <= group.end)
-              .reduce((delta, index) => {
-                const nextValue = Number(read(working[index]!.row, fieldName) ?? 0),
-                  oldValue = Number(read(previous.entries[index]!.row, fieldName) ?? 0);
-                return (
-                  delta +
-                  (Number.isFinite(nextValue) ? nextValue : 0) -
-                  (Number.isFinite(oldValue) ? oldValue : 0)
-                );
-              }, 0);
-        } else if (typeof cell.agg === 'function') value = cell.agg(getScopeRows(), ctx);
+        else if (typeof cell.agg === 'function') value = cell.agg(getScopeRows(), ctx);
         else {
-          const numbers = getScopeRows()
-            .map((row) => read(row, cell.of ?? field))
-            .filter(
-              (value) =>
-                value !== null && value !== undefined && value !== '' && typeof value !== 'boolean',
-            )
-            .map(Number)
-            .filter(Number.isFinite);
-          const sum = numbers.reduce((total, v) => total + v, 0);
-          value =
-            cell.agg === 'count'
-              ? group.end - group.start + 1
-              : cell.agg === 'sum'
-                ? sum
-                : !numbers.length
-                  ? null
-                  : cell.agg === 'avg'
-                    ? sum / numbers.length
-                    : cell.agg === 'min'
-                      ? numbers.reduce((min, value) => Math.min(min, value), Infinity)
-                      : numbers.reduce((max, value) => Math.max(max, value), -Infinity);
+          let incrementalSum: number | undefined;
+          if (cell.agg === 'sum' && previousResult && previous && !structural) {
+            const previousSum = previousResult.values[field];
+            if (typeof previousSum === 'number' && Number.isSafeInteger(previousSum)) {
+              const fieldName = cell.of ?? field;
+              let acc = previousSum;
+              let exact = true;
+              for (const index of dirtyIndices) {
+                if (index < group.start || index > group.end) continue;
+                const nextNum = numericValue(read(working[index]!.row, fieldName)) ?? 0;
+                const oldNum = numericValue(read(previous.entries[index]!.row, fieldName)) ?? 0;
+                if (!Number.isSafeInteger(nextNum) || !Number.isSafeInteger(oldNum)) {
+                  exact = false;
+                  break;
+                }
+                const nextAcc = acc + nextNum - oldNum;
+                if (!Number.isSafeInteger(nextAcc)) {
+                  exact = false;
+                  break;
+                }
+                acc = nextAcc;
+              }
+              if (exact) incrementalSum = acc;
+            }
+          }
+          if (incrementalSum !== undefined) value = incrementalSum;
+          else {
+            const numbers = getScopeRows()
+              .map((row) => numericValue(read(row, cell.of ?? field)))
+              .filter((item): item is number => item !== null);
+            const sum = numbers.reduce((total, v) => total + v, 0);
+            value =
+              cell.agg === 'count'
+                ? group.end - group.start + 1
+                : cell.agg === 'sum'
+                  ? sum
+                  : !numbers.length
+                    ? null
+                    : cell.agg === 'avg'
+                      ? sum / numbers.length
+                      : cell.agg === 'min'
+                        ? numbers.reduce((min, item) => Math.min(min, item), Infinity)
+                        : numbers.reduce((max, item) => Math.max(max, item), -Infinity);
+          }
         }
         if (!scalar(value))
           throw new CalculationError(rule.id, group.id, `派生字段 ${field} 必须返回有限标量`);
@@ -356,7 +379,9 @@ export function project<TRow extends object>(
         values: freeze(output),
         visible: rule.visible?.(ctx) ?? true,
       };
-      results.push(previousResult && same(previousResult, view) ? previousResult : freeze(view));
+      const nextView = previousResult && same(previousResult, view) ? previousResult : freeze(view);
+      if (nextView !== previousResult) precedingResultsChanged = true;
+      results.push(nextView);
     }
   }
   for (const root of tree.roots) derive(root);

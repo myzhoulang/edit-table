@@ -1,4 +1,12 @@
-import type { CalculationRule, CellStyle, Row, TableConfig } from '../types';
+import type {
+  CalculationRule,
+  CellStyle,
+  ColumnDef,
+  DerivedCell,
+  DerivedRowRule,
+  Row,
+  TableConfig,
+} from '../types';
 import { own } from '../utils/immutable';
 export class TableConfigError extends Error {
   override name = 'TableConfigError';
@@ -30,6 +38,23 @@ function unique(values: string[], path: string): void {
     if (!value || found.has(value)) fail(path, 'duplicate-id', `标识为空或重复：${value}`);
     found.add(value);
   }
+}
+function validateDateShortcuts(value: unknown, path: string): void {
+  if (value === undefined || value === false) return;
+  if (
+    !Array.isArray(value) ||
+    value.some(
+      (item: unknown) =>
+        typeof item !== 'object' ||
+        item === null ||
+        !('label' in item) ||
+        typeof item.label !== 'string' ||
+        !item.label.trim() ||
+        !('getDate' in item) ||
+        typeof item.getDate !== 'function',
+    )
+  )
+    fail(path, 'invalid-value', '日期快捷项必须为 false 或包含 label 和 getDate 的数组');
 }
 const allowedStyle =
   /^(color|backgroundColor|background|fontFamily|fontSize|fontWeight|fontStyle|lineHeight|textDecoration|textAlign|whiteSpace|wordBreak|overflowWrap|padding|paddingTop|paddingBottom|paddingLeft|paddingRight|--(?!edit-table-)[\w-]+)$/;
@@ -117,7 +142,10 @@ export function normalizeConfig<TRow extends object = Row>(
     if (!fields.has(field) && !keys.includes(field))
       fail(path, 'unknown-reference', `未知列：${field}`);
   };
+  validateDateShortcuts(input.editorOptions?.date?.shortcuts, 'editorOptions.date.shortcuts');
   for (const [i, col] of input.columns.entries()) {
+    if (col.editor === 'date' || typeof col.editor === 'function')
+      validateDateShortcuts(col.editorProps?.shortcuts, `columns[${i}].editorProps.shortcuts`);
     const props = {
       ...(typeof col.editor === 'string' ? input.editorOptions?.[col.editor] : {}),
       ...col.editorProps,
@@ -183,13 +211,21 @@ export function normalizeConfig<TRow extends object = Row>(
     (input.derivedRows ?? []).map((r) => r.id),
     'derivedRows',
   );
-  for (const rule of input.derivedRows ?? []) {
+  // 派生配置允许引用列 key，投影与渲染统一使用真实字段。
+  function derivedColumn(field: string, path: string): ColumnDef<TRow> {
+    return (
+      input.columns.find((column) => column.field === field) ??
+      input.columns.find((column) => column.key === field) ??
+      fail(path, 'unknown-reference', `未知列：${field}`)
+    );
+  }
+  const derivedRows = input.derivedRows?.map((rule): DerivedRowRule<TRow> => {
     if (rule.level !== 'table') groupRef(rule.level, `derivedRows.${rule.id}.level`);
-    reference(rule.labelColumn, `derivedRows.${rule.id}.labelColumn`);
-    for (const [field, cell] of Object.entries(rule.cells)) {
-      reference(field, `derivedRows.${rule.id}.cells`);
+    const path = `derivedRows.${rule.id}`;
+    const labelColumn = derivedColumn(rule.labelColumn, `${path}.labelColumn`).field;
+    const cells = Object.entries(rule.cells).map(([field, cell]): [string, DerivedCell<TRow>] => {
+      const column = derivedColumn(field, `${path}.cells`);
       if (cell.type === 'input') {
-        const column = input.columns.find((item) => item.field === field)!;
         const editor = cell.editor ?? 'text';
         const props = { ...input.editorOptions?.[editor], ...column.editorProps };
         if (editor === 'cascader' || (editor === 'select' && props.multiple === true))
@@ -200,9 +236,18 @@ export function normalizeConfig<TRow extends object = Row>(
           );
       }
       if (cell.type === 'aggregate' && cell.of)
-        reference(cell.of, `derivedRows.${rule.id}.cells.${field}.of`);
-    }
-  }
+        return [
+          column.field,
+          { ...cell, of: derivedColumn(cell.of, `${path}.cells.${field}.of`).field },
+        ];
+      return [column.field, cell];
+    });
+    unique(
+      cells.map(([field]) => field),
+      `${path}.cells`,
+    );
+    return { ...rule, labelColumn, cells: Object.fromEntries(cells) };
+  });
   unique(
     (input.rowRules ?? []).map((r) => r.id),
     'rowRules',
@@ -246,6 +291,13 @@ export function normalizeConfig<TRow extends object = Row>(
     (input.summary?.items ?? []).map((item) => item.key),
     'summary.items',
   );
+  const display = input.summary?.display;
+  if (display && display.items) {
+    unique(display.items, 'summary.display.items');
+    for (const key of display.items)
+      if (!input.summary?.items.some((item) => item.key === key))
+        fail('summary.display.items', 'unknown-reference', `未知统计项：${key}`);
+  }
   if (
     typeof input.rowPinning === 'object' &&
     (!Number.isInteger(input.rowPinning.maxRows ?? 1) || (input.rowPinning.maxRows ?? 1) < 1)
@@ -263,5 +315,6 @@ export function normalizeConfig<TRow extends object = Row>(
       ),
     })),
     calculations: ordered,
+    derivedRows,
   });
 }

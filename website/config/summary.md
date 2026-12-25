@@ -1,6 +1,40 @@
 # 汇总
 
-summary.items 为 { key, label, compute }，key 唯一。compute 接收 rows / results / context，返回原始有限标量。getSummary 返回冻结值，变化触发 summaryChange；宿主决定展示方式，核心不插入额外真实记录。
+summary.items 为 { key, label, compute }，key 唯一。compute 接收 rows / results / context，返回原始有限标量。getSummary 返回冻结值，变化触发 summaryChange。表格底部默认展示真实记录数和所有配置的统计项；汇总栏独立于滚动区，不插入真实记录，也不重复计算分组小计。
+
+## 显示与配置
+
+“统计设置”可勾选记录数和各统计项，全部取消后仍保留设置入口。显示偏好保存在当前表格实例中；修改数据、撤销重做、列显隐或切换主题不会重置，更新 summary 配置或重建实例时恢复配置的初始值。隐藏统计项不会影响计算、`getSummary()` 和提交结果。
+
+| 配置                         | 默认值                               | 说明                                             |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------ |
+| summary.display              | 启用                                 | 设置为 false 隐藏整个汇总栏                      |
+| summary.display.rowCount     | true                                 | 初始是否展示真实记录数，不包含派生行和固定对比行 |
+| summary.display.items        | 全部 key                             | 初始展示的统计项，可设为空数组                   |
+| summary.display.configurable | true                                 | 是否展示“统计设置”入口                           |
+| summary.items[].formatter    | 数字按本地格式展示，其他标量直接展示 | 接收原始值并返回展示字符串，不改变原始统计值     |
+
+不配置 summary 时仍展示记录数。求和、平均、最大值等通过 items.compute 定义；[基础示例](/demos/basic/) 提供数量合计、平均数量和最大数量，可在底部设置中切换。
+
+```ts
+import type { TableConfig } from 'edit-table';
+type SummaryRow = { id: string; amount: number };
+const config = {
+  columns: [{ field: 'amount', title: '金额' }],
+  summary: {
+    display: { rowCount: true, items: ['total'], configurable: true },
+    items: [
+      {
+        key: 'total',
+        label: '金额合计',
+        compute: ({ rows }) => rows.reduce((sum, row) => sum + row.amount, 0),
+        formatter: (value) => `¥${Number(value ?? 0).toFixed(2)}`,
+      },
+    ],
+  },
+} satisfies TableConfig<SummaryRow>;
+void config;
+```
 
 ## 增量汇总
 
