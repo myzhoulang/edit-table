@@ -188,7 +188,8 @@ export function createQuotationConfig(): TableConfig<QuoteRow> {
     summary: {
       items: (['gross', 'net', 'tax'] as const).map((field) => ({
         key: field,
-        label: field,
+        label: { gross: '含税合计', net: '未税合计', tax: '税额合计' }[field],
+        formatter: (value) => `¥${decimal(value).toFormat(2)}`,
         compute: ({ rows }) => sumDecimal(rows, field),
         update: ({ previous, changes }) =>
           changes

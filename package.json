@@ -31,10 +31,13 @@
     "test:visual": "playwright test -c playwright.visual.config.ts"
   },
   "devDependencies": {
+    "@edit-table/react": "workspace:*",
     "@playwright/test": "1.64.1",
     "@types/node": "^24.0.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "edit-table": "workspace:*",
+    "fast-check": "^5.0.1",
     "jsdom": "^29.0.0",
     "oxlint": "1.90.0",
     "prettier": "^3.6.0",
@@ -46,8 +49,6 @@
     "vite": "8.3.5",
     "vitepress": "1.6.4",
     "vitest": "5.0.5",
-    "vue": "^3.5.0",
-    "@edit-table/react": "workspace:*",
-    "edit-table": "workspace:*"
+    "vue": "^3.5.0"
   }
 }

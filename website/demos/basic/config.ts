@@ -57,4 +57,31 @@ export const basicConfig: TableConfig = {
       ],
     },
   ],
+  summary: {
+    display: { items: ['quantityTotal'] },
+    items: [
+      {
+        key: 'quantityTotal',
+        label: '数量合计',
+        compute: ({ rows }) => rows.reduce((sum, row) => sum + Number(row.quantity ?? 0), 0),
+      },
+      {
+        key: 'quantityAverage',
+        label: '平均数量',
+        compute: ({ rows }) =>
+          rows.length
+            ? rows.reduce((sum, row) => sum + Number(row.quantity ?? 0), 0) / rows.length
+            : null,
+      },
+      {
+        key: 'quantityMax',
+        label: '最大数量',
+        compute: ({ rows }) =>
+          rows.reduce<number | null>(
+            (max, row) => Math.max(max ?? -Infinity, Number(row.quantity ?? 0)),
+            null,
+          ),
+      },
+    ],
+  },
 };

@@ -1,5 +1,6 @@
+import type { SourceSplice } from '../types';
 import type { Entry } from './pipeline';
-export type SourceSplice = { start: number; deleteCount: number; insertCount: number };
+export type { SourceSplice };
 /** 前后连续未变段只比较记录身份和引用；用于历史恢复时推导反向拼接范围。 */
 export function findSplice<TRow extends object>(
   before: readonly Entry<TRow>[],

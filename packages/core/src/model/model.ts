@@ -32,9 +32,14 @@ import {
 } from '../utils/immutable';
 import { normalizeConfig, TableConfigError } from './config';
 import { project, tableGroup, type Entry, type Projection } from './pipeline';
-import { normalizeValue, validateCell, validateProjection } from './validation';
+import {
+  normalizeDerivedValue,
+  normalizeValue,
+  validateCell,
+  validateProjection,
+} from './validation';
 import { createView, type ViewModel } from '../view/view';
-import type { SourceSplice } from './splice';
+import { findSplice, type SourceSplice } from './splice';
 
 export type CellWrite = { target: CellTarget; value: unknown };
 export interface ModelController<TRow extends object> {
@@ -43,7 +48,7 @@ export interface ModelController<TRow extends object> {
   getConfig: () => TableConfig<TRow>;
   getMerges: () => readonly ManualMerge[];
   getErrors: () => readonly ValidationError[];
-  getPending: () => ReadonlySet<string>;
+  getPending: () => ReadonlyMap<string, CellTarget | null>;
   getLocked: () => ReadonlySet<string>;
   write: (writes: CellWrite[], source: string, epoch?: number) => Promise<CommandResult>;
   canWrite: (target: CellTarget) => boolean;
@@ -85,7 +90,7 @@ export function createController<TRow extends object = Row>(
     locked = new Set<string>(),
     merges: readonly ManualMerge[] = [];
   let validationSerial = 0,
-    pendingValidation: ReadonlySet<string> = new Set();
+    pendingValidation: ReadonlyMap<string, CellTarget | null> = new Map();
   let past: History<TRow>[] = [],
     future: History<TRow>[] = [],
     queue = Promise.resolve<CommandResult>(success());
@@ -239,6 +244,7 @@ export function createController<TRow extends object = Row>(
     nextMerges = merges,
     history = true,
     emitData = true,
+    preserveErrors = false,
   ): void {
     if (next === state && same(nextMerges, merges)) return;
     const before = state;
@@ -252,9 +258,9 @@ export function createController<TRow extends object = Row>(
     revision++;
     epoch.bump();
     validationSerial++;
-    pendingValidation = new Set();
-    const hadErrors = errors.length > 0;
-    errors = [];
+    pendingValidation = new Map();
+    const clearedErrors = !preserveErrors && errors.length > 0;
+    if (!preserveErrors) errors = [];
     if (before.tree !== state.tree)
       locked = new Set([...locked].filter((key) => state.indices.has(key)));
     const mergeView = merges.length
@@ -267,30 +273,26 @@ export function createController<TRow extends object = Row>(
     }
     // 先更新视图，让所有业务监听拿到与快照一致的界面。
     notify();
-    if (hadErrors) bus.emit('validationChange', { errors });
+    if (clearedErrors) bus.emit('validationChange', { errors });
     if (
       emitData &&
       bus.has('dataChange') &&
-      (before.entries !== state.entries ||
-        changes.some((change) => change.target.kind === 'record'))
+      (before.entries !== next.entries || changes.some((change) => change.target.kind === 'record'))
     ) {
-      // 普通编辑按已知变更取记录；结构操作与历史恢复才比较完整身份集合。
-      const keys = changes.length
-        ? new Set(
-            changes.flatMap((change) =>
-              change.target.kind === 'record' ? [change.target.rowKey] : [],
-            ),
-          )
-        : new Set([...before.indices.keys(), ...state.indices.keys()]);
       const recordChanges: RecordChange<TRow>[] = [];
-      const cellChanges = changes.length ? changes : [];
-      for (const rowKey of keys) {
-        const beforeIndex = before.indices.get(rowKey),
-          afterIndex = state.indices.get(rowKey);
+      const cellChanges: CellChange[] = changes.length ? changes : [];
+      function appendChange(
+        rowKey: string,
+        beforeIndex: number | undefined,
+        afterIndex: number | undefined,
+      ): void {
         const oldRow = beforeIndex === undefined ? undefined : before.entries[beforeIndex]?.row;
-        const newRow = afterIndex === undefined ? undefined : state.entries[afterIndex]?.row;
-        if (oldRow === newRow && beforeIndex === afterIndex) continue;
-        recordChanges.push({ rowKey, before: oldRow, after: newRow, beforeIndex, afterIndex });
+        const newRow = afterIndex === undefined ? undefined : next.entries[afterIndex]?.row;
+        if (oldRow === newRow && beforeIndex === afterIndex) return;
+        // 前后记录已由模型冻结，这里只需冻结差量外壳。
+        recordChanges.push(
+          Object.freeze({ rowKey, before: oldRow, after: newRow, beforeIndex, afterIndex }),
+        );
         if (!changes.length && oldRow !== newRow)
           for (const field of new Set([
             ...Object.keys(oldRow ?? {}),
@@ -302,11 +304,55 @@ export function createController<TRow extends object = Row>(
               cellChanges.push({ target: { kind: 'record', rowKey, field }, oldValue, newValue });
           }
       }
+      const splice: SourceSplice =
+        next.change?.base === before.identity
+          ? next.change.splice
+          : findSplice(before.entries, next.entries);
+      if (changes.length) {
+        const keys = new Set(
+          changes.flatMap(({ target }) => (target.kind === 'record' ? [target.rowKey] : [])),
+        );
+        for (const key of keys) appendChange(key, before.indices.get(key), next.indices.get(key));
+      } else {
+        // 仅扫描 splice 窗口内的增删、引用变化及真实相对顺序变化，避免大表平移触发 O(N) 分配。
+        const beforeEnd = splice.start + splice.deleteCount;
+        const afterEnd = splice.start + splice.insertCount;
+        let lastAfter = -1;
+        let reordered = false;
+        for (let index = splice.start; index < beforeEnd; index++) {
+          const entry = before.entries[index]!;
+          const afterIndex = next.indices.get(entry.key);
+          if (afterIndex !== undefined) {
+            if (afterIndex <= lastAfter) {
+              reordered = true;
+              break;
+            }
+            lastAfter = afterIndex;
+          }
+        }
+        for (let index = splice.start; index < beforeEnd; index++) {
+          const entry = before.entries[index]!;
+          const afterIndex = next.indices.get(entry.key);
+          const newRow = afterIndex === undefined ? undefined : next.entries[afterIndex]?.row;
+          if (
+            afterIndex === undefined ||
+            entry.row !== newRow ||
+            (reordered && index !== afterIndex)
+          )
+            appendChange(entry.key, index, afterIndex);
+        }
+        if (before.indices !== next.indices)
+          for (let index = splice.start; index < afterEnd; index++) {
+            const entry = next.entries[index]!;
+            if (!before.indices.has(entry.key)) appendChange(entry.key, undefined, index);
+          }
+      }
       bus.emit('dataChange', {
         source,
         changes: cellChanges,
-        recordChanges,
-        dataSource: state.rows,
+        recordChanges: freezeContainer(recordChanges),
+        splice: freezeContainer({ ...splice }),
+        dataSource: next.rows,
         revision,
       });
     }
@@ -512,7 +558,7 @@ export function createController<TRow extends object = Row>(
             }
       }
       if (appliedChanges) for (const change of changes) appliedChanges.push(change);
-      commit(next, source, changes);
+      commit(next, source, changes, merges, true, true, appliedChanges !== undefined);
       return success();
     } catch (error) {
       return failure(
@@ -528,7 +574,14 @@ export function createController<TRow extends object = Row>(
   ): Promise<CommandResult> {
     let validationId = -1;
     try {
-      for (const item of writes)
+      if (!epoch.valid(expected) || dead)
+        return failure(dead ? 'destroyed' : 'stale', '编辑结果已过期');
+      const normalized = writes.map((item) =>
+        item.target.kind === 'derived'
+          ? { ...item, value: normalizeDerivedValue(config, item.target, item.value) }
+          : item,
+      );
+      for (const item of normalized)
         if (item.target.kind === 'derived') {
           const error = await validateCell(state, config, item.target, item.value);
           if (!epoch.valid(expected) || dead)
@@ -538,14 +591,27 @@ export function createController<TRow extends object = Row>(
       if (!epoch.valid(expected)) return failure('stale', '编辑结果已过期');
       const previousErrors = errors;
       const previousState = state;
+      const previousPending = pendingValidation;
       const actualChanges: CellChange[] = [];
-      const result = apply(writes, source, actualChanges);
+      const result = apply(normalized, source, actualChanges);
       if (result.ok) {
         const validationEpoch = epoch.current();
         validationId = ++validationSerial;
         const targets = new Map(
-          [...writes, ...actualChanges].map((item) => [targetKey(item.target), item.target]),
+          [...normalized, ...actualChanges].map((item) => [targetKey(item.target), item.target]),
         );
+        // 新编辑使旧异步校验过期时，仍在当前快照上检查那些尚未完成的单元格。
+        for (const [key, target] of previousPending) {
+          if (!target) continue;
+          if (
+            target.kind === 'record'
+              ? state.indices.has(target.rowKey)
+              : state.results.some(
+                  (row) => row.ruleKey === target.ruleKey && row.groupKey === target.groupKey,
+                )
+          )
+            targets.set(key, target);
+        }
         const changedRows = new Set(
           actualChanges.flatMap((item) =>
             item.target.kind === 'record' ? [item.target.rowKey] : [],
@@ -597,7 +663,7 @@ export function createController<TRow extends object = Row>(
         );
         for (const key of covered) targets.delete(key);
         const touched = new Set(targets.keys());
-        pendingValidation = touched;
+        pendingValidation = targets;
         notify();
         const nextErrors: ValidationError[] = [];
         for (const target of targets.values()) {
@@ -630,7 +696,7 @@ export function createController<TRow extends object = Row>(
       return failure('rejected', errorOf(error).message);
     } finally {
       if (validationId === validationSerial) {
-        pendingValidation = new Set();
+        pendingValidation = new Map();
         notify();
       }
     }
@@ -910,7 +976,7 @@ export function createController<TRow extends object = Row>(
       try {
         if (dead) return { valid: false, errors: [{ message: '表格已销毁' }], firstError: null };
         const token = epoch.current();
-        pendingValidation = new Set(['*']);
+        pendingValidation = new Map([['*', null]]);
         notify();
         const covered = new Set(
           merges.flatMap((merge) =>
@@ -931,7 +997,7 @@ export function createController<TRow extends object = Row>(
         return { valid: false, errors: [result], firstError: result };
       } finally {
         if (validationId === validationSerial) {
-          pendingValidation = new Set();
+          pendingValidation = new Map();
           notify();
         }
       }

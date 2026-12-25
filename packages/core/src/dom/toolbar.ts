@@ -47,6 +47,20 @@ export function createToolbar<TRow extends object>(
     redo = iconButton('重做 (Ctrl/Cmd+Shift+Z)', 'redo', () => {
       void table().executeCommand('redo');
     });
+  function mountMenu(node: HTMLElement, trigger: HTMLButtonElement): void {
+    const anchor = trigger.getBoundingClientRect();
+    const below = window.innerHeight - anchor.bottom - 9;
+    const above = anchor.top - 9;
+    const { scaleY } = renderer.placePopup(node, anchor.left, anchor.bottom + 5);
+    node.style.maxHeight = `${Math.min(330, Math.max(1, below, above) / scaleY)}px`;
+    renderer.popup.append(node);
+    const bounds = node.getBoundingClientRect();
+    renderer.placePopup(
+      node,
+      Math.max(4, Math.min(anchor.left, window.innerWidth - bounds.width - 4)),
+      bounds.height <= below ? anchor.bottom + 5 : Math.max(4, anchor.top - bounds.height - 5),
+    );
+  }
   function showMenu(
     trigger: HTMLButtonElement,
     items: { label: string; action: () => void }[],
@@ -54,12 +68,6 @@ export function createToolbar<TRow extends object>(
     menu?.remove();
     menu = el('div', 'et-toolbar-menu');
     menu.addEventListener('pointerdown', (event) => event.preventDefault());
-    const rect = trigger.getBoundingClientRect();
-    renderer.placePopup(
-      menu,
-      Math.max(4, Math.min(rect.left, window.innerWidth - 210)),
-      rect.bottom + 5,
-    );
     for (const item of items) {
       const btn = el('button', 'et-menu-item', item.label);
       btn.type = 'button';
@@ -69,7 +77,7 @@ export function createToolbar<TRow extends object>(
       });
       menu.append(btn);
     }
-    renderer.popup.append(menu);
+    mountMenu(menu, trigger);
   }
   const themes = iconButton('设置主题', 'theme', () =>
     showMenu(
@@ -97,8 +105,6 @@ export function createToolbar<TRow extends object>(
     menu?.remove();
     menu = el('div', 'et-toolbar-menu');
     menu.addEventListener('pointerdown', (event) => event.preventDefault());
-    const rect = columns.getBoundingClientRect();
-    renderer.placePopup(menu, Math.min(rect.left, window.innerWidth - 210), rect.bottom + 5);
     for (const column of getConfig().columns) {
       const label = el('label', 'et-menu-checkbox'),
         checkbox = el('input');
@@ -110,7 +116,7 @@ export function createToolbar<TRow extends object>(
       label.append(checkbox, document.createTextNode(column.title));
       menu.append(label);
     }
-    renderer.popup.append(menu);
+    mountMenu(menu, columns);
   });
   const full = iconButton('全屏展示', 'fullscreen', () => {
     void (async (): Promise<void> => {

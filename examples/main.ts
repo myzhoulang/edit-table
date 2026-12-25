@@ -20,6 +20,8 @@ function showStatus(message: string): void {
 function mount(count = 24): void {
   table?.destroy();
   const config = createQuotationConfig();
+  // 页面底部已有合计区，关闭组件内的重复汇总展示。
+  if (config.summary) config.summary.display = false;
   if (count !== 24) {
     config.groups = [];
     config.merges = {};

@@ -21,4 +21,4 @@
 
 外部 setDataSource 不触发 dataChange；快照不能被宿主反向修改。[实例方法](/api/instance)
 
-`dataChange` 还提供 `recordChanges`：每项包含 `rowKey`、`before`、`after`、`beforeIndex` 和 `afterIndex`。插入时没有 before/beforeIndex，删除时没有 after/afterIndex，移动或顺序变化可通过前后源下标识别。`changes` 包含结构操作与撤销/重做的字段差量；即使空记录没有字段差量，仍可通过 recordChanges 同步。两种差量及快照均冻结。
+`dataChange` 还提供紧凑的 `recordChanges` 与 `splice`（`{ start, deleteCount, insertCount }`）：`recordChanges` 只包含插入、删除、引用变化或实际相对顺序变化（重排）的记录，单纯由前序增删引起的下标平移通过 `splice` 区间表达，避免大表首行增删产生 $O(N)$ 差量分配。每项包含 `rowKey`、`before`、`after`、`beforeIndex` 和 `afterIndex`（插入无 `before`/`beforeIndex`，删除无 `after`/`afterIndex`）。`changes` 包含结构操作与撤销/重做的字段差量；即使空记录没有字段差量，仍可通过 `recordChanges` 和 `splice` 同步。两种差量、`splice` 及快照均冻结。

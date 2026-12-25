@@ -14,7 +14,7 @@ import type {
   ValidationError,
 } from '../types';
 import type { ModelController } from '../model/model';
-import { createView, type ViewModel, type VisualRow } from '../view/view';
+import { createView, type Span, type ViewModel, type VisualRow } from '../view/view';
 import { errorOf, freeze, read, same, targetKey, rowTargetKey } from '../utils/immutable';
 import { validateClass, validateStyle } from '../model/config';
 import { el, textValue } from './elements';
@@ -29,6 +29,7 @@ export interface Renderer<TRow extends object> {
   popup: HTMLDivElement;
   placePopup: (node: HTMLElement, left: number, top: number) => { scaleX: number; scaleY: number };
   content: (cell: CellRef) => HTMLElement | null;
+  error: (cell: CellRef) => ValidationError | undefined;
   visible: (cell: CellRef) => boolean;
   toolbar: HTMLDivElement;
   numberWidth: () => number;
@@ -74,6 +75,14 @@ type RenderedMerge = {
   row: object | undefined;
   version: number;
 };
+
+/** 文字独占可收缩的块盒，避免 flex 匿名文本项只能裁剪、无法绘制省略号。 */
+function setCellText(container: HTMLElement, value: string): void {
+  const child = container.firstElementChild;
+  if (container.childNodes.length === 1 && child?.className === 'et-cell-text') {
+    if (child.textContent !== value) child.textContent = value;
+  } else container.replaceChildren(el('span', 'et-cell-text', value));
+}
 
 export function createRenderer<TRow extends object>(
   container: HTMLElement,
@@ -391,6 +400,7 @@ export function createRenderer<TRow extends object>(
       th.append(title);
       th.scope = 'col';
       th.dataset.field = column.field;
+      th.classList.toggle('et-column-selectable', column.columnSelectable !== false);
       fixed(th, column);
       th.style.textAlign = column.align ?? 'left';
       th.addEventListener('click', () => headerHook(index), { signal: headerAbort.signal });
@@ -513,15 +523,19 @@ export function createRenderer<TRow extends object>(
     return row.kind === 'record' ? row.rowKey : JSON.stringify([row.ruleKey, row.groupKey]);
   }
   let errorSnapshot: readonly ValidationError[] | undefined;
+  let errorView: ViewModel<TRow> | undefined;
   const errorsByCell = new Map<string, ValidationError>();
+  const errorsBySpan = new Map<Span, ValidationError>();
   const errorStamps = new Map<string, string>();
-  let pendingSnapshot: ReadonlySet<string> = new Set();
+  let pendingSnapshot: ReturnType<ModelController<TRow>['getPending']> = new Map();
   const pendingStamps = new Map<string, string>();
   function syncStatus(): void {
     const nextErrors = model.getErrors();
-    if (nextErrors !== errorSnapshot) {
+    if (nextErrors !== errorSnapshot || view !== errorView) {
       errorSnapshot = nextErrors;
+      errorView = view;
       errorsByCell.clear();
+      errorsBySpan.clear();
       errorStamps.clear();
       for (const error of nextErrors)
         if (error.target) {
@@ -529,13 +543,21 @@ export function createRenderer<TRow extends object>(
             row = rowTargetKey(error.target);
           errorsByCell.set(key, error);
           errorStamps.set(row, (errorStamps.get(row) ?? '') + JSON.stringify([key, error.message]));
+          // 从已有错误定位合并区，避免滚动时逐行扫描整个跨度。
+          const viewRow = view.targetView(error.target);
+          const col = view.columns.findIndex((column) => column.field === error.target?.field);
+          if (viewRow >= 0 && col >= 0) {
+            const span = view.spanOf({ row: viewRow, col });
+            if (span && span.end > span.start && !errorsBySpan.has(span))
+              errorsBySpan.set(span, error);
+          }
         }
     }
     const nextPending = model.getPending();
     if (nextPending !== pendingSnapshot) {
       pendingSnapshot = nextPending;
       pendingStamps.clear();
-      for (const key of nextPending)
+      for (const key of nextPending.keys())
         if (key !== '*') {
           const parts: unknown = JSON.parse(key);
           if (Array.isArray(parts)) {
@@ -544,6 +566,12 @@ export function createRenderer<TRow extends object>(
           }
         }
     }
+  }
+  function errorAt(cell: CellRef): ValidationError | undefined {
+    const cellTarget = target(cell);
+    const direct = cellTarget ? errorsByCell.get(targetKey(cellTarget)) : undefined;
+    const span = view.spanOf(cell);
+    return direct ?? (span ? errorsBySpan.get(span) : undefined);
   }
   function renderRow(row: VisualRow, reuse?: RenderedRow): RenderedRow {
     const data = row.kind === 'record' ? model.getState().entries[row.sourceIndex]?.row : row;
@@ -690,12 +718,12 @@ export function createRenderer<TRow extends object>(
           if (cleanup) current.cleanups.push(cleanup);
           if (span?.layout?.content || (!render && !column.render)) {
             const text = display(cell);
-            if (content.textContent !== text) content.textContent = text;
+            setCellText(content, text);
           }
-        } else content.textContent = display(cell);
+        } else setCellText(content, display(cell));
       } catch (error) {
         report(error);
-        content.textContent = textValue(value);
+        setCellText(content, textValue(value));
       }
       if (!td.title && column.overflowTooltip !== false) td.title = display(cell);
       if (editable && row.kind === 'derived') td.classList.add('et-derived-input');
@@ -936,10 +964,10 @@ export function createRenderer<TRow extends object>(
               column.render?.(rawValue(merged.cell), recordRow, model.getState().rows, content) ||
               undefined;
           }
-          if (row.kind !== 'record' || !column.render) content.textContent = display(merged.cell);
+          if (row.kind !== 'record' || !column.render) setCellText(content, display(merged.cell));
         } catch (error) {
           report(error);
-          content.textContent = display(merged.cell);
+          setCellText(content, display(merged.cell));
         }
         merged.row = data;
         merged.version = configVersion;
@@ -948,7 +976,7 @@ export function createRenderer<TRow extends object>(
       node.setAttribute('aria-rowindex', String(span.start + 1));
       node.setAttribute('aria-colindex', String(span.col + 1));
       const mergedTarget = target({ row: span.start, col: span.col });
-      const issue = mergedTarget ? errorsByCell.get(targetKey(mergedTarget)) : undefined;
+      const issue = errorAt(merged.cell);
       node.classList.toggle('et-invalid', Boolean(issue));
       node.classList.toggle('et-comment', Boolean(merged.comment));
       node.classList.toggle(
@@ -1308,14 +1336,18 @@ export function createRenderer<TRow extends object>(
         tr.append(td);
       }
       for (const [index, column] of view.columns.entries()) {
+        const span = view.spanOf({ row: info.viewIndex, col: index });
+        if (span?.kind === 'layout' && index > span.col) continue;
         const td = el('td', 'et-pinned-cell');
+        if (span?.kind === 'layout') td.colSpan = span.colSpan;
         fixed(td, column);
         try {
           applyAppearance(td, { row: info.viewIndex, col: index });
         } catch (error) {
           report(error);
         }
-        const content = el('div', 'et-cell-content', info.texts[column.field]);
+        const content = el('div', 'et-cell-content');
+        setCellText(content, info.texts[column.field] ?? '');
         td.title = info.texts[column.field] ?? '';
         td.append(content);
         tr.append(td);
@@ -1498,6 +1530,7 @@ export function createRenderer<TRow extends object>(
     head,
     popup,
     placePopup,
+    error: errorAt,
     content(cell) {
       const anchor = view.anchorOf(cell.row, cell.col),
         row = view.rows[anchor.row],
